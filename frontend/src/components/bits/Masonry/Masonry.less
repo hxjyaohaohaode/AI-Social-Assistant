@@ -1,0 +1,49 @@
+// Masonry 样式（bits 版）：绝对定位由 JS 计算（transform 内联），此处仅静态外观。
+
+.bits-masonry {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.bits-masonry__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 6px;
+  cursor: pointer;
+  will-change: transform, width, height, opacity;
+  border-radius: var(--radius-lg, 12px);
+}
+
+.bits-masonry__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center center;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px -12px rgba(26, 26, 30, 0.18);
+}
+
+// 悬停色彩叠加：光韵色微渐变（色相跨度 <15°）
+.bits-masonry__overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 10px;
+  background: linear-gradient(45deg, rgba(166, 200, 255, 0.45), rgba(150, 185, 245, 0.45));
+  transition: opacity var(--dur-small, 250ms) var(--spring-medium);
+}
+
+.bits-masonry__item:hover .bits-masonry__overlay {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-masonry__overlay {
+    transition: none;
+  }
+}

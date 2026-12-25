@@ -1,0 +1,47 @@
+// Stack 样式（bits 版）：卡片堆叠容器；卡面为近白纸张质感。
+
+.bits-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bits-stack__card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -140px; // 默认卡宽一半（cardWidth=280）；宽度内联覆盖时消费方自行覆盖此类
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid rgba(26, 26, 30, 0.08);
+  background: linear-gradient(160deg, #fbfaf8 0%, #f5f3ef 100%);
+  box-shadow: var(--shadow-md, 0 4px 6px rgba(26, 26, 30, 0.05));
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y; // 允许纵向滚动穿透，横向拖拽交给组件
+  will-change: transform;
+  user-select: none;
+}
+
+.bits-stack__card.is-top {
+  cursor: grab;
+  box-shadow: var(--shadow-lg, 0 10px 15px rgba(26, 26, 30, 0.06));
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.bits-stack__card:focus-visible {
+  outline: 2px solid rgba(166, 200, 255, 0.8);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-stack__card {
+    will-change: auto;
+    transition: none;
+  }
+}

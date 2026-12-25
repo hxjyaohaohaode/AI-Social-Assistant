@@ -1,0 +1,27 @@
+/**
+ * FlowLayout 样式
+ *
+ * 设计规范引用：
+ * - 2.1 浅色基底：容器背景透明，允许底层内容透出
+ * - 7.2 透明背景：视觉效果不携带自身背景色块
+ * - 6.5 无障碍动效：容器本身无动画，动画由 WebGL 内部控制
+ */
+
+.flow-layout-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+
+.flow-layout-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 无障碍：容器不承载动画，无需 reduced-motion 降级。
+   动画降级在 TSX 内部通过 prefers-reduced-motion 检测处理：
+   - 降级时仅渲染一帧静态画面，不启动 rAF 循环 */

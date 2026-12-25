@@ -1,0 +1,40 @@
+.card-swap-container {
+    position: relative;
+    perspective: 900px;
+    overflow: visible;
+}
+
+.card-swap-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 12px;
+    border: 1px solid rgba(209, 208, 204, 0.3);
+    background: #FAF9F7;
+    box-shadow: 0 4px 20px rgba(26, 26, 30, 0.06);
+    transform-style: preserve-3d;
+    will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    padding: 24px;
+    color: #1A1A1E;
+}
+
+@media (max-width: 768px) {
+    .card-swap-container {
+        transform: scale(0.75);
+    }
+}
+
+@media (max-width: 480px) {
+    .card-swap-container {
+        transform: scale(0.55);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-swap-card {
+        will-change: auto;
+    }
+}

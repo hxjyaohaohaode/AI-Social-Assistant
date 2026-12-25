@@ -1,0 +1,541 @@
+// ═══════════════════════════════════════════════════════════
+// DraggableDashboard 可拖拽看板样式（任务2）
+// 依据《界面设计规范.md》
+//   - 第二章 2.1 浅色基底（卡片背景 #FAF9F7）
+//   - 第二章 2.4 微渐变（卡片背景微渐变模拟环境光）
+//   - 第七章 7.1 无边框设计（卡片无边框，靠阴影区分 — 任务2.5 spec）
+//   - 第六章 6.2 Spring 动效（react-grid-layout CSS 过渡）
+// ═══════════════════════════════════════════════════════════
+
+.draggable-dashboard {
+  position: relative;
+  padding: 8px 0 32px;
+}
+
+// ──────────────────────────────────────────────
+// 工具栏 — 标题 + 编辑模式切换
+// ──────────────────────────────────────────────
+.draggable-dashboard__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.draggable-dashboard__title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.draggable-dashboard__title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-color, #1A1A1E);
+  letter-spacing: 0.2px;
+  margin: 0;
+  // 微渐变文字（任务2.5：大数字使用渐变色文字）
+  background: linear-gradient(135deg, #1A1A1E 0%, #4A6FA5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.draggable-dashboard__subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary, #8E8D89);
+  letter-spacing: 0.1px;
+}
+
+// 编辑模式提示条
+.draggable-dashboard__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+  background: var(--primary-bg, rgba(74, 111, 165, 0.08));
+  border-radius: var(--radius, 8px);
+  color: var(--primary-color, #4A6FA5);
+  font-size: 13px;
+  animation: hintEnter 0.3s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes hintEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ──────────────────────────────────────────────
+// 卡片容器 — 无边框，靠阴影区分（任务2.5 spec）
+// 浅色基底 #FAF9F7 + 微渐变
+// ──────────────────────────────────────────────
+.draggable-card {
+  background-color: #FAF9F7;
+  // 静态微渐变模拟环境光（规范 2.4）
+  background-image: linear-gradient(135deg, #FBFBFD 0%, #F5F3EF 100%);
+  border-radius: var(--radius-lg, 12px);
+  // 卡片静止阴影（规范：柔和方向性阴影）
+  box-shadow:
+    0 1px 3px rgba(26, 26, 30, 0.04),
+    0 1px 2px rgba(26, 26, 30, 0.03);
+  // Spring 过渡（react-grid-layout 会触发 transform）
+  transition: box-shadow 0.25s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 0.25s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1));
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+
+  // 编辑模式下卡片浮起 + 强阴影
+  &--editing {
+    box-shadow:
+      0 4px 12px rgba(26, 26, 30, 0.08),
+      0 2px 6px rgba(26, 26, 30, 0.04);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+// 拖拽手柄
+.draggable-card__drag-handle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary, #8E8D89);
+  cursor: grab;
+  z-index: 2;
+  opacity: 0.6;
+  transition: opacity 0.2s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1));
+
+  &:hover {
+    opacity: 1;
+    color: var(--primary-color, #4A6FA5);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+// react-grid-layout 占位线（编辑模式下显示）
+.react-grid-item.react-grid-placeholder {
+  background: rgba(74, 111, 165, 0.12) !important;
+  border-radius: var(--radius-lg, 12px) !important;
+  border: 2px dashed var(--primary-color, #4A6FA5) !important;
+  opacity: 0.6 !important;
+  transition-duration: 100ms;
+  z-index: 1;
+  user-select: none;
+}
+
+// resize 手柄样式覆盖（更柔和）
+.react-grid-item > .react-resizable-handle {
+  &::after {
+    border-color: rgba(74, 111, 165, 0.4) !important;
+    width: 6px !important;
+    height: 6px !important;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 通用卡片头部样式（所有卡片类型共用）
+// ═══════════════════════════════════════════════════════════
+.metric-card,
+.trend-card,
+.progress-card,
+.ranking-card,
+.heatmap-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  &__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color, #1A1A1E);
+    letter-spacing: 0.2px;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 1. 大数字卡片
+// ═══════════════════════════════════════════════════════════
+.metric-card__dimension-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  background: var(--primary-bg, rgba(74, 111, 165, 0.08));
+  color: var(--primary-color, #4A6FA5);
+  border-radius: 9999px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metric-card__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 14px;
+  flex: 1 1 auto;
+}
+
+.metric-card__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius, 8px);
+  // 入场动画（规范 6.4 渐进式）
+  animation: metricItemEnter 0.3s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes metricItemEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.metric-card__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--primary-bg, rgba(74, 111, 165, 0.08));
+  color: var(--primary-color, #4A6FA5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metric-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.metric-card__label {
+  font-size: 11px;
+  color: var(--text-tertiary, #8E8D89);
+  margin-bottom: 2px;
+  letter-spacing: 0.1px;
+}
+
+.metric-card__value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.metric-card__value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color, #1A1A1E);
+  // 大数字渐变色文字（任务2.5 spec）
+  background: linear-gradient(135deg, #1A1A1E 0%, #4A6FA5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1.2;
+}
+
+.metric-card__unit {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-tertiary, #8E8D89);
+  -webkit-text-fill-color: var(--text-tertiary, #8E8D89);
+}
+
+.metric-card__change {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+// 骨架屏
+.metric-card__skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 14px;
+  flex: 1 1 auto;
+
+  &-item {
+    height: 48px;
+    background: linear-gradient(
+      90deg,
+      rgba(209, 208, 204, 0.15) 25%,
+      rgba(209, 208, 204, 0.3) 50%,
+      rgba(209, 208, 204, 0.15) 75%
+    );
+    background-size: 200% 100%;
+    border-radius: var(--radius, 8px);
+    animation: skeletonShimmer 1.4s infinite;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 2. 趋势图卡片
+// ═══════════════════════════════════════════════════════════
+.trend-card__skeleton {
+  flex: 1 1 auto;
+  background: linear-gradient(
+    90deg,
+    rgba(209, 208, 204, 0.15) 25%,
+    rgba(209, 208, 204, 0.3) 50%,
+    rgba(209, 208, 204, 0.15) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--radius, 8px);
+  animation: skeletonShimmer 1.4s infinite;
+  min-height: 140px;
+}
+
+.trend-card__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary, #8E8D89);
+  font-size: 13px;
+  min-height: 140px;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 3. 进度环卡片
+// ═══════════════════════════════════════════════════════════
+.progress-card__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress-card__subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary, #8E8D89);
+  text-align: center;
+  margin-top: -8px;
+}
+
+.progress-card__skeleton {
+  flex: 1 1 auto;
+  min-height: 180px;
+  background: linear-gradient(
+    90deg,
+    rgba(209, 208, 204, 0.15) 25%,
+    rgba(209, 208, 204, 0.3) 50%,
+    rgba(209, 208, 204, 0.15) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--radius, 8px);
+  animation: skeletonShimmer 1.4s infinite;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 4. 排行榜卡片
+// ═══════════════════════════════════════════════════════════
+.ranking-card__list {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: space-around;
+}
+
+.ranking-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // 渐进式入场（规范 6.4）
+  animation: rankingRowEnter 0.4s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes rankingRowEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ranking-card__rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ranking-card__content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ranking-card__label {
+  font-size: 12px;
+  color: var(--text-secondary, #6B6A66);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking-card__bar-wrapper {
+  height: 6px;
+  background: rgba(209, 208, 204, 0.2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.ranking-card__bar {
+  height: 100%;
+  border-radius: 3px;
+  // Spring 入场（从 0 宽度展开）
+  animation: rankingBarGrow 0.6s var(--spring-bounce, cubic-bezier(0.68, -0.55, 0.265, 1.55)) both;
+}
+
+@keyframes rankingBarGrow {
+  from {
+    width: 0 !important;
+  }
+}
+
+.ranking-card__value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color, #1A1A1E);
+  flex-shrink: 0;
+}
+
+.ranking-card__skeleton {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: space-around;
+
+  &-row {
+    height: 28px;
+    background: linear-gradient(
+      90deg,
+      rgba(209, 208, 204, 0.15) 25%,
+      rgba(209, 208, 204, 0.3) 50%,
+      rgba(209, 208, 204, 0.15) 75%
+    );
+    background-size: 200% 100%;
+    border-radius: var(--radius, 8px);
+    animation: skeletonShimmer 1.4s infinite;
+  }
+}
+
+.ranking-card__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary, #8E8D89);
+  font-size: 13px;
+  min-height: 140px;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 5. 热力图卡片
+// ═══════════════════════════════════════════════════════════
+.heatmap-card__skeleton {
+  flex: 1 1 auto;
+  min-height: 200px;
+  background: linear-gradient(
+    90deg,
+    rgba(209, 208, 204, 0.15) 25%,
+    rgba(209, 208, 204, 0.3) 50%,
+    rgba(209, 208, 204, 0.15) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--radius, 8px);
+  animation: skeletonShimmer 1.4s infinite;
+}
+
+.heatmap-card__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary, #8E8D89);
+  font-size: 13px;
+  min-height: 200px;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 移动端适配（任务1.4 spec）
+// ═══════════════════════════════════════════════════════════
+@media (max-width: 768px) {
+  .draggable-dashboard__title {
+    font-size: 20px;
+  }
+
+  .metric-card,
+  .trend-card,
+  .progress-card,
+  .ranking-card,
+  .heatmap-card {
+    padding: 10px 12px;
+  }
+
+  .metric-card__grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .metric-card__value {
+    font-size: 16px;
+  }
+}

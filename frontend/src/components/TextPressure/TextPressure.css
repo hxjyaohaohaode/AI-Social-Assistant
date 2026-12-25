@@ -1,0 +1,16 @@
+﻿.text-pressure-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+/* 可访问性：减少动态效果时，移除字符级动画依赖 */
+@media (prefers-reduced-motion: reduce) {
+  .text-pressure-title {
+    font-variation-settings: 'wght' 400, 'wdth' 100, 'ital' 0 !important;
+  }
+  .text-pressure-title span {
+    opacity: 1 !important;
+  }
+}

@@ -1,0 +1,294 @@
+// ═══════════════════════════════════════════════════════════
+// MobileDrawer 移动端抽屉导航样式（Task 32 SubTask 32.2）
+// 玻璃质感 + Spring 动画 + 触控区域 >= 44px
+// ═══════════════════════════════════════════════════════════
+
+// 仅移动端生效
+@media (max-width: 768px) {
+  .mobile-drawer__trigger {
+    position: fixed;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: none;
+    // 玻璃质感（Task 32 规范 7）
+    background: rgba(250, 249, 247, 0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 9999px;
+    box-shadow: 0 2px 8px rgba(26, 26, 30, 0.08);
+    color: var(--text-color);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.2s var(--spring-medium);
+
+    &:active {
+      transform: scale(0.94);
+    }
+  }
+
+  // 左上角汉堡按钮
+  .mobile-drawer__trigger--side {
+    top: 12px;
+    left: 12px;
+  }
+
+  // 顶部搜索按钮（右侧）
+  .mobile-drawer__trigger--top {
+    top: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .mobile-drawer__trigger-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+}
+
+// 遮罩层
+.mobile-drawer__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(26, 26, 30, 0.45);
+  animation: mobileDrawerFadeIn 0.2s var(--spring-medium);
+}
+
+// 顶部下拉遮罩（仅底部淡入，上方无遮罩视觉）
+.mobile-drawer__overlay--top {
+  background: rgba(26, 26, 30, 0.35);
+}
+
+// 抽屉面板：玻璃质感
+.mobile-drawer__panel {
+  background: rgba(250, 249, 247, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(26, 26, 30, 0.12);
+}
+
+// 侧边抽屉：从左滑入
+.mobile-drawer__panel--side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 84%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  animation: mobileDrawerSlideInLeft 0.3s var(--spring-heavy);
+  // 跟手拖动时禁用过渡，避免延迟
+  transition: transform 0.2s var(--spring-medium);
+}
+
+// 顶部下拉抽屉：从顶部下滑
+.mobile-drawer__panel--top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  animation: mobileDrawerSlideInTop 0.3s var(--spring-heavy);
+}
+
+// 头部：搜索框 + 关闭按钮
+.mobile-drawer__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(209, 208, 204, 0.4);
+  min-height: 56px;
+
+  .ant-input-affix-wrapper {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    font-size: 15px;
+  }
+}
+
+.mobile-drawer__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s var(--spring-medium);
+
+  &:active {
+    background: rgba(26, 26, 30, 0.06);
+  }
+}
+
+// 菜单主体
+.mobile-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+// 分组标题
+.mobile-drawer__group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// 菜单项 / 搜索结果项
+.mobile-drawer__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s var(--spring-medium);
+
+  &:active {
+    background: rgba(74, 111, 165, 0.06);
+  }
+}
+
+.mobile-drawer__item--active {
+  color: var(--primary-color);
+  font-weight: 500;
+  background: rgba(74, 111, 165, 0.05);
+}
+
+.mobile-drawer__item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.mobile-drawer__item--active .mobile-drawer__item-icon {
+  color: var(--primary-color);
+}
+
+.mobile-drawer__item-label {
+  flex: 1;
+}
+
+.mobile-drawer__item-group {
+  font-size: 11px;
+  margin: 0;
+}
+
+// 快捷操作区
+.mobile-drawer__quick-actions {
+  padding: 8px 16px 16px;
+}
+
+.mobile-drawer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.mobile-drawer__chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(209, 208, 204, 0.5);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--text-color);
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s var(--spring-medium), background 0.15s var(--spring-medium);
+
+  &:active {
+    transform: scale(0.95);
+    background: rgba(74, 111, 165, 0.08);
+  }
+}
+
+// 搜索结果容器
+.mobile-drawer__search-results {
+  padding: 4px 0;
+}
+
+.mobile-drawer__empty {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  margin: 0;
+}
+
+// 动画
+@keyframes mobileDrawerFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mobileDrawerSlideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mobileDrawerSlideInTop {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+// 无障碍：减少动态效果降级
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer__panel,
+  .mobile-drawer__overlay {
+    animation: none !important;
+    transition: none !important;
+  }
+}

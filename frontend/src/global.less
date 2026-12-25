@@ -1,0 +1,1305 @@
+// 移动端触控优化（Task 32 SubTask 32.3）
+@import './styles/mobile-optimizations.less';
+
+:root {
+  --primary-color: #4A6FA5;
+  --primary-hover: #5B7FB5;
+  --primary-active: #3F5F8F;
+  --primary-bg: rgba(74, 111, 165, 0.08);
+  --primary-color-rgb: 74, 111, 165;
+  /* 功能色（浅色档：底/边框用途）— 镜像自 src/theme/tokens.ts functional，勿单独修改；
+     文字/图标场景请用 antd 深色档 token（functional.*Deep，经 antdThemeToken 注入） */
+  --success-color: #6FAF9B;
+  --warning-color: #D4A574;
+  --error-color: #E85D5D;
+  --info-color: #5B7DB1;
+  --bg-color: #FAF9F7;
+  --card-bg: #F5F3EF;
+  --text-color: #1A1A1E;
+  --text-secondary: #6B6A66;
+  --text-tertiary: #8E8D89;
+  --text-placeholder: rgba(26, 26, 30, 0.25);
+  --border-color: #D1D0CC;
+  --divider-color: #E8E7E3;
+  --sidebar-bg: #1e2433;
+  --sidebar-text: rgba(255, 255, 255, 0.7);
+  --sidebar-active-bg: rgba(74, 111, 165, 0.15);
+  --sidebar-active-text: #5B7FB5;
+  --header-bg: #FAF9F7;
+  --shadow-sm: 0 1px 2px rgba(26, 26, 30, 0.04);
+  --shadow: 0 1px 3px rgba(26, 26, 30, 0.06), 0 1px 2px rgba(26, 26, 30, 0.04);
+  --shadow-md: 0 4px 6px rgba(26, 26, 30, 0.05), 0 2px 4px rgba(26, 26, 30, 0.03);
+  --shadow-lg: 0 10px 15px rgba(26, 26, 30, 0.06), 0 4px 6px rgba(26, 26, 30, 0.03);
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --chat-bubble-user: #4A6FA5;
+  --chat-bubble-customer: #F2F1ED;
+  --chat-bubble-user-text: #FAF9F7;
+  --chat-bubble-customer-text: #1A1A1E;
+  --hover-bg: #EFEFEC;
+  --selected-bg: rgba(74, 111, 165, 0.08);
+  --overlay-bg: rgba(26, 26, 30, 0.45);
+  --login-gradient-start: #4A6FA5;
+  --login-gradient-end: #5B7FB5;
+
+  /* Spring 物理动画曲线（规范 6.2：禁止线性 ease-in-out）— 全局兜底定义 */
+  --spring-light: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-medium: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-heavy: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  /* 动画时长（规范 6.1） */
+  --dur-micro: 150ms;
+  --dur-small: 250ms;
+  --dur-large: 400ms;
+
+  --accent-blue: #4A6FA5;
+  --accent-green: #6FAF9B;
+  --accent-amber: #D4A574;
+  --accent-purple: #6B5B95;
+  --accent-red: #E85D5D;
+  --accent-cyan: #0891b2;
+  --accent-gray: #6B6A66;
+  --accent-douyin: #1A1A1E;
+  --accent-xiaohongshu: #ff2442;
+  --accent-wechat: #07c160;
+
+  --preview-douyin-bg: #1A1A1E;
+  --preview-douyin-text: #FAF9F7;
+  --preview-xhs-bg: #FAF9F7;
+  --preview-xhs-text: #2A2A2E;
+  --preview-xhs-border: #E8E7E3;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  /* 微渐变背景（规范 2.4：模拟环境光自然过渡，色相跨度<15度，明度变化<5%） */
+  background: linear-gradient(135deg, #FBFBFD 0%, #FAF9F7 40%, #F7F6F2 100%);
+  color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background 0.3s var(--spring-medium), color 0.3s var(--spring-medium);
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(26, 26, 30, 0.12);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(26, 26, 30, 0.2);
+}
+
+.ant-pro-sider-actions {
+  display: flex !important;
+}
+
+.ant-pro-layout .ant-pro-sider {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.ant-pro-layout .ant-pro-sider-menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.ant-pro-layout .ant-pro-sider-footer {
+  display: block !important;
+  margin-top: auto;
+}
+
+.ant-card {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-color);
+  background: var(--card-bg);
+  transition: box-shadow 0.2s var(--spring-medium), border-color 0.2s var(--spring-medium);
+}
+
+.ant-card:hover {
+  box-shadow: var(--shadow);
+}
+
+.ant-table {
+  border-radius: var(--radius);
+}
+
+.ant-btn-primary {
+  box-shadow: none;
+}
+
+.ant-tag {
+  border-radius: var(--radius-sm);
+}
+
+.ant-input,
+.ant-select-selector,
+.ant-picker {
+  border-radius: var(--radius-sm) !important;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ant-modal-content {
+  border-radius: var(--radius-lg);
+}
+
+.ant-drawer .ant-drawer-header {
+  border-bottom-color: var(--border-color);
+}
+
+.ant-drawer .ant-drawer-body {
+  background: var(--bg-color);
+}
+
+.ant-descriptions-bordered .ant-descriptions-item-label {
+  background: var(--hover-bg);
+}
+
+.page-container {
+  padding: var(--spacing-xl);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  animation: pageFadeIn 0.35s var(--spring-heavy);
+}
+
+/* ===== 全局动效系统 ===== */
+
+/* 页面入场 */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 页面离开 */
+@keyframes pageExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+/* 卡片入场 - 用于列表项逐个出现 */
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 模态框弹入 */
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 通知/提示滑入 */
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 通知/提示滑出 */
+@keyframes slideOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+
+/* 淡入 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 静态标题渐入（全局缺陷清剿任务 4）：
+   替代标题场景的 TypeWriter 打字机滥用 — 标题是固定文案，逐字重打 + 光标闪烁
+   属于"动效不服务内容"，改为一次性 300ms 渐入（Spring 曲线，符合规范 6.1/6.4） */
+.title-fade-in {
+  animation: fadeIn 0.3s var(--spring-medium) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-fade-in {
+    animation: none;
+  }
+}
+
+/* 淡出 */
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* 骨架屏脉冲 */
+@keyframes skeletonPulse {
+
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* 加载旋转（自定义） */
+@keyframes spinCustom {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 弹性缩放 - 用于按钮点击反馈 */
+@keyframes pressBounce {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.95);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 计数跳动 - 用于数字变化 */
+@keyframes countBounce {
+  0% {
+    transform: scale(1);
+  }
+
+  20% {
+    transform: scale(1.15);
+  }
+
+  40% {
+    transform: scale(0.95);
+  }
+
+  60% {
+    transform: scale(1.05);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ===== 增强动效 ===== */
+
+/* Ant Design Modal 覆盖 - 更丝滑 */
+.ant-modal {
+  animation: modalPopIn 0.25s var(--spring-light) !important;
+}
+
+.ant-modal .ant-modal-content {
+  transition: box-shadow 0.3s var(--spring-medium), transform 0.2s var(--spring-medium);
+}
+
+.ant-modal-mask {
+  animation: fadeIn 0.2s var(--spring-medium) !important;
+}
+
+/* 抽屉动画增强 */
+.ant-drawer-content-wrapper {
+  transition: transform 0.3s var(--spring-medium) !important;
+}
+
+/* 下拉菜单动画 */
+.ant-dropdown {
+  animation: fadeIn 0.15s var(--spring-medium);
+}
+
+/* Popover动画 */
+.ant-popover {
+  animation: fadeIn 0.15s var(--spring-medium);
+}
+
+/* 消息提示动画 */
+.ant-message-notice {
+  animation: slideInRight 0.3s var(--spring-light);
+}
+
+/* 通知动画 */
+.ant-notification-notice {
+  animation: slideInRight 0.35s var(--spring-light);
+}
+
+/* 卡片hover增强 */
+.ant-card-hoverable {
+  transition: transform 0.2s var(--spring-light),
+    box-shadow 0.25s var(--spring-medium),
+    border-color 0.25s var(--spring-medium) !important;
+}
+
+.ant-card-hoverable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md) !important;
+}
+
+/* Table行hover增强 */
+.ant-table-tbody>tr {
+  transition: background-color 0.15s var(--spring-medium), transform 0.15s var(--spring-medium);
+}
+
+.ant-table-tbody>tr:hover {
+  transform: scale(1.002);
+}
+
+/* 按钮交互增强 */
+.ant-btn {
+  transition: transform 0.2s var(--spring-medium), background-color 0.2s var(--spring-medium), border-color 0.2s var(--spring-medium), box-shadow 0.2s var(--spring-medium) !important;
+}
+
+.ant-btn:active {
+  animation: pressBounce 0.2s var(--spring-medium);
+}
+
+/* Tag标签动画 */
+.ant-tag {
+  transition: background-color 0.2s var(--spring-medium), border-color 0.2s var(--spring-medium), color 0.2s var(--spring-medium);
+}
+
+/* Select选项hover增强 */
+.ant-select-item-option {
+  transition: background-color 0.15s var(--spring-medium);
+}
+
+/* Input聚焦动画增强 */
+.ant-input-affix-wrapper,
+.ant-input {
+  transition: border-color 0.25s var(--spring-medium), box-shadow 0.25s var(--spring-medium) !important;
+}
+
+/* Tabs切换动画 */
+.ant-tabs-tab {
+  transition: color 0.2s var(--spring-medium);
+}
+
+.ant-tabs-ink-bar {
+  transition: left 0.3s var(--spring-medium), width 0.3s var(--spring-medium) !important;
+}
+
+/* Skeleton增强 */
+.ant-skeleton {
+  animation: skeletonPulse 1.8s var(--spring-medium) infinite;
+}
+
+/* Steps增强 */
+.ant-steps-item {
+  transition: opacity 0.3s var(--spring-medium);
+}
+
+/* switch开关增强 */
+.ant-switch {
+  transition: background-color 0.25s var(--spring-medium) !important;
+}
+
+/* Tooltip增强 */
+.ant-tooltip {
+  animation: fadeIn 0.2s var(--spring-medium);
+}
+
+/* 数字变化动画类 */
+.count-animate {
+  animation: countBounce 0.4s var(--spring-light);
+}
+
+/* 逐项入场 - 用于列表的stagger动画 */
+.stagger-item {
+  opacity: 0;
+  animation: cardEnter 0.4s var(--spring-medium) forwards;
+}
+
+/* 生成n个stagger延迟 */
+.stagger-1 {
+  animation-delay: 0.05s;
+}
+
+.stagger-2 {
+  animation-delay: 0.1s;
+}
+
+.stagger-3 {
+  animation-delay: 0.15s;
+}
+
+.stagger-4 {
+  animation-delay: 0.2s;
+}
+
+.stagger-5 {
+  animation-delay: 0.25s;
+}
+
+.stagger-6 {
+  animation-delay: 0.3s;
+}
+
+.stagger-7 {
+  animation-delay: 0.35s;
+}
+
+.stagger-8 {
+  animation-delay: 0.4s;
+}
+
+.stagger-9 {
+  animation-delay: 0.45s;
+}
+
+.stagger-10 {
+  animation-delay: 0.5s;
+}
+
+/* ===== 用户引导组件样式 ===== */
+
+/* 引导遮罩 */
+.onboarding-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(26, 26, 30, 0.5);
+  z-index: 1050;
+  animation: fadeIn 0.3s var(--spring-medium);
+}
+
+/* 引导卡片 */
+.onboarding-card {
+  position: fixed;
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 60px rgba(26, 26, 30, 0.2);
+  padding: 24px;
+  min-width: 320px;
+  max-width: 420px;
+  z-index: 1051;
+  animation: modalPopIn 0.35s var(--spring-light);
+}
+
+.onboarding-card h4 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--text-color);
+}
+
+.onboarding-card p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.onboarding-card .step-indicator {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.onboarding-card .step-dot {
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border-color);
+  transform: scaleX(0.33);
+  transform-origin: left center;
+  transition: transform 0.3s var(--spring-medium), background-color 0.3s var(--spring-medium);
+}
+
+.onboarding-card .step-dot.active {
+  background: var(--primary-color);
+  transform: scaleX(1);
+}
+
+.onboarding-card .action-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+
+/* 空状态智能提示 */
+.smart-empty {
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.smart-empty .empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.smart-empty h4 {
+  font-size: 16px;
+  color: var(--text-color);
+  margin-bottom: 8px;
+}
+
+.smart-empty p {
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.smart-empty .quick-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* 高亮引导脉冲 */
+@keyframes guidePulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--primary-color-rgb), 0.4);
+  }
+
+  50% {
+    box-shadow: 0 0 0 8px rgba(var(--primary-color-rgb), 0);
+  }
+}
+
+.guide-highlight {
+  animation: guidePulse 2s var(--spring-medium) infinite;
+  border-radius: var(--radius);
+  position: relative;
+  z-index: 1052;
+}
+
+@media (max-width: 768px) {
+  /* ProLayout 时代死样式已删除（.ant-pro-sider / .ant-pro-layout 系列 /
+     .ant-pro-basicLayout-children-content-wrap）— 原因同上，自研 BasicLayout 下永不命中 */
+
+  .layout-content-wrapper {
+    padding: 8px;
+  }
+
+  .page-container {
+    padding: var(--spacing-md);
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 24px);
+  }
+
+  .ant-card {
+    border-radius: var(--radius-sm);
+  }
+
+  .ant-card .ant-card-body {
+    padding: var(--spacing-lg);
+  }
+
+  .ant-table {
+    font-size: 13px;
+  }
+
+  /* Dashboard Grid适配 */
+  .dashboard-grid .ant-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+}
+
+.layout-content-wrapper {
+  padding: 24px;
+  background: var(--bg-color);
+  min-height: calc(100vh - 112px);
+}
+
+@media (max-width: 480px) {
+  .page-container {
+    padding: var(--spacing-sm);
+  }
+
+  .ant-card .ant-card-body {
+    padding: var(--spacing-md);
+  }
+
+  .ant-form-inline {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .ant-form-inline .ant-form-item {
+    margin-right: 0;
+    width: 100%;
+  }
+}
+
+.login-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: var(--spacing-xl);
+  background: linear-gradient(135deg, var(--login-gradient-start) 0%, var(--login-gradient-end) 100%);
+  transition: background 0.5s var(--spring-medium);
+}
+
+.login-wrapper .login-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+@media (max-width: 480px) {
+  .login-wrapper {
+    padding: var(--spacing-lg);
+    align-items: flex-start;
+    padding-top: 60px;
+  }
+}
+
+.statistic-card {
+  text-align: center;
+  transition: box-shadow 0.2s;
+}
+
+.statistic-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.empty-state-text {
+  color: var(--text-placeholder);
+}
+
+.hover-bg {
+  background: var(--hover-bg);
+  transition: background 0.2s;
+}
+
+.selected-bg {
+  background: var(--selected-bg);
+}
+
+.chat-bubble-user {
+  background: var(--chat-bubble-user);
+  color: var(--chat-bubble-user-text);
+}
+
+.chat-bubble-customer {
+  background: var(--chat-bubble-customer);
+  color: var(--chat-bubble-customer-text);
+}
+
+.section-divider {
+  border-color: var(--divider-color);
+}
+
+.page-header {
+  margin-bottom: var(--spacing-xl);
+}
+
+.page-header-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: var(--spacing-xs);
+}
+
+.page-header-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@keyframes tw-blink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+.tw-cursor {
+  display: inline;
+  animation: tw-blink 0.7s var(--spring-medium) infinite;
+  color: var(--primary-color, #4A6FA5);
+  font-weight: bold;
+  margin-left: 1px;
+}
+
+.ant-form-item-label>label {
+  color: var(--text-color);
+}
+
+.ant-table-thead>tr>th {
+  background: var(--hover-bg) !important;
+}
+
+.ant-table-tbody>tr:hover>td {
+  background: var(--hover-bg) !important;
+}
+
+.ant-empty-description {
+  color: var(--text-tertiary);
+}
+
+.ant-spin-text {
+  color: var(--text-secondary);
+}
+
+.ant-skeleton {
+  opacity: 0.85;
+}
+
+.ant-alert {
+  border-radius: var(--radius);
+}
+
+.ant-progress-bg {
+  transition: width 0.3s var(--spring-medium);
+  /* Ant Design 进度条内部使用 width 定位，无法转为 transform */
+}
+
+.ant-table-wrapper {
+  .ant-table-content {
+    overflow-x: auto;
+  }
+
+  .ant-table-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+
+  .ant-table-cell-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ═══════════════════════════════════════════
+// 页面过渡动画
+// ═══════════════════════════════════════════
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.page-container {
+  animation: pageFadeIn 0.35s var(--spring-heavy);
+}
+
+.page-container>.ant-row>.ant-col {
+  animation: slideUp 0.4s var(--spring-heavy) both;
+}
+
+.page-container>.ant-row>.ant-col:nth-child(1) {
+  animation-delay: 0.00s;
+}
+
+.page-container>.ant-row>.ant-col:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.page-container>.ant-row>.ant-col:nth-child(3) {
+  animation-delay: 0.10s;
+}
+
+.page-container>.ant-row>.ant-col:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+// ═══════════════════════════════════════════
+// 卡片交互增强
+// ═══════════════════════════════════════════
+
+.ant-card-hoverable {
+  transition: transform 0.2s var(--spring-heavy),
+    box-shadow 0.25s var(--spring-heavy);
+}
+
+.ant-card-hoverable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+// 卡片按下态 — 微小下沉反馈
+.ant-card-hoverable:active {
+  transform: translateY(0);
+}
+
+// 卡片聚焦态 — 自定义焦点环（可访问性）
+.ant-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.3);
+}
+
+// ═══════════════════════════════════════════
+// 按钮微交互
+// ═══════════════════════════════════════════
+
+.ant-btn {
+  transition: transform 0.2s var(--spring-medium), background-color 0.2s var(--spring-medium), box-shadow 0.2s var(--spring-medium);
+}
+
+.ant-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+// 按钮聚焦态 — 自定义焦点环（规范 6.3 + 9.3 可访问性）
+.ant-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.3);
+}
+
+.ant-btn-primary {
+  box-shadow: 0 2px 6px rgba(74, 111, 165, 0.25);
+}
+
+.ant-btn-primary:hover {
+  box-shadow: 0 4px 12px rgba(74, 111, 165, 0.35);
+}
+
+// ═══════════════════════════════════════════
+// 输入框聚焦增强
+// ═══════════════════════════════════════════
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-picker,
+.ant-select-selector {
+  transition: border-color 0.2s var(--spring-medium), box-shadow 0.2s var(--spring-medium);
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-picker-focused,
+.ant-select-focused .ant-select-selector {
+  box-shadow: 0 0 0 2px rgba(74, 111, 165, 0.12);
+}
+
+// ═══════════════════════════════════════════
+// 标签页切换过渡
+// ═══════════════════════════════════════════
+
+.ant-tabs-tab {
+  transition: color 0.2s var(--spring-medium);
+}
+
+.ant-tabs-ink-bar {
+  transition: left 0.3s var(--spring-heavy), width 0.3s var(--spring-heavy);
+}
+
+// ═══════════════════════════════════════════
+// 统计数字动态效果
+// ═══════════════════════════════════════════
+
+.ant-statistic-content-value {
+  transition: color 0.3s var(--spring-medium);
+}
+
+// ═══════════════════════════════════════════
+// 侧边栏菜单过渡
+// ═══════════════════════════════════════════
+
+.ant-menu-item,
+.ant-menu-submenu-title {
+  transition: background-color 0.2s var(--spring-medium), color 0.2s var(--spring-medium), transform 0.2s var(--spring-medium);
+}
+
+// ═══════════════════════════════════════════
+// 移动端安全区适配
+// ═══════════════════════════════════════════
+
+@media (max-width: 768px) {
+  .page-container {
+    padding-bottom: calc(var(--spacing-xl) + env(safe-area-inset-bottom, 16px));
+  }
+
+  .ant-card {
+    border-radius: var(--radius-sm);
+  }
+
+  .ant-btn {
+    min-height: 40px;
+  }
+
+  .ant-table-wrapper .ant-table-cell {
+    max-width: 180px;
+  }
+}
+
+// ═══════════════════════════════════════════
+// 标签 (Tag) 增强
+// ═══════════════════════════════════════════
+
+.ant-tag {
+  transition: background-color 0.2s var(--spring-medium), border-color 0.2s var(--spring-medium), color 0.2s var(--spring-medium);
+  font-weight: 500;
+}
+
+// ═══════════════════════════════════════════
+// 步骤条 (Steps) 动画
+// ═══════════════════════════════════════════
+
+.ant-steps-item-icon {
+  transition: transform 0.3s var(--spring-medium), border-color 0.3s var(--spring-medium), background-color 0.3s var(--spring-medium);
+}
+
+// ═══════════════════════════════════════════
+// 弹窗动画增强
+// ═══════════════════════════════════════════
+
+.ant-modal-content {
+  animation: scaleIn 0.25s var(--spring-heavy);
+}
+
+// ═══════════════════════════════════════════
+// 骨架屏
+// ═══════════════════════════════════════════
+
+.ant-skeleton {
+  opacity: 0.6;
+}
+
+.ant-skeleton-content .ant-skeleton-paragraph>li {
+  background: linear-gradient(90deg, var(--border-color) 25%, transparent 50%, var(--border-color) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.5s var(--spring-medium) infinite;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+// ═══════════════════════════════════════════
+// 空状态增强
+// ═══════════════════════════════════════════
+
+.ant-empty-image {
+  opacity: 0.6;
+  transition: opacity 0.3s var(--spring-medium);
+}
+
+.ant-empty:hover .ant-empty-image {
+  opacity: 0.9;
+}
+
+// ═══════════════════════════════════════════
+// 全局选中文本样式
+// ═══════════════════════════════════════════
+
+::selection {
+  background: rgba(74, 111, 165, 0.15);
+  color: var(--text-color);
+}
+
+// ═══════════════════════════════════════════
+// 通知/消息徽标
+// ═══════════════════════════════════════════
+
+.ant-badge-count {
+  box-shadow: 0 0 0 2px var(--card-bg);
+  transition: transform 0.2s var(--spring-heavy);
+}
+
+.ant-badge:hover .ant-badge-count {
+  transform: scale(1.1);
+}
+
+// ═══════════════════════════════════════════
+// Segmented 分段控件
+// ═══════════════════════════════════════════
+
+.ant-segmented {
+  background: var(--hover-bg);
+  border-radius: var(--radius);
+  padding: 2px;
+}
+
+.ant-segmented-item {
+  transition: background-color 0.25s var(--spring-medium), color 0.25s var(--spring-medium), transform 0.25s var(--spring-medium);
+}
+
+.ant-segmented-thumb {
+  transition: left 0.25s var(--spring-heavy), width 0.25s var(--spring-heavy);
+  box-shadow: var(--shadow-sm);
+}
+
+// ═══════════════════════════════════════════
+// Dashboard 英雄区 — RotatingText 业务洞察轮播
+// 质感：亚克力背景（退让含蓄）+ 纸张标题（可靠仪式感）
+// 遵循：纯硬色禁令、浅色基底、无边框设计、非对称构图
+// ═══════════════════════════════════════════
+
+.dashboard-hero {
+  position: relative;
+  padding: var(--spacing-2xl) var(--spacing-2xl) var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+  border-radius: var(--radius-xl);
+  /* 亚克力质感：极低不透明度 + 微渐变模拟环境光（左上到右下） */
+  background-color: var(--surface-subtle, #F7F8FA);
+  background-image: linear-gradient(135deg, #FBFBFD 0%, #F5F3EF 100%);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* 装饰性背景光晕：半透明主色，营造"会呼吸"的氛围 */
+.dashboard-hero::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -20px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(74, 111, 165, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* StarField 粒子背景层：绝对定位，铺满英雄区，退让于文字内容之后 */
+.dashboard-hero-starfield {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.35;
+  z-index: 0;
+}
+
+/* 英雄区文字内容层：确保在 StarField 之上，保持 WCAG AA 对比度 */
+.dashboard-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-hero-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: var(--spacing-md);
+  letter-spacing: 0.02em;
+}
+
+/* 洞察行：非对称构图 — 标签小而沉，轮播文字大而亮 */
+.dashboard-hero-insight {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.dashboard-hero-insight-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* 幽灵层不透明度：退让于轮播文字之后 */
+  opacity: 0.7;
+}
+
+/* RotatingText 主色：靛青（经过灰度调和），字号大于标签形成层次 */
+.dashboard-rotating-text {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--primary-color);
+  line-height: 1.4;
+  /* 垂直对齐 baseline，与标签形成错落 */
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 可访问性：减少动态效果时，移除装饰性光晕过渡与粒子背景 */
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-hero::before {
+    display: none;
+  }
+
+  .dashboard-hero-starfield {
+    display: none;
+  }
+}
+
+// ═══════════════════════════════════════════
+// Customer-Service Inbox — AnimatedList 对话列表
+// 覆盖 AnimatedList 默认尺寸（500px 宽 / 400px 高），适配 300px 侧栏
+// 质感：极简扁平（信息清晰优先）+ 选中态左侧色条（无边框设计）
+// ═══════════════════════════════════════════
+
+/* 容器：撑满侧栏剩余空间，替代默认 500px 固定宽度 */
+.inbox-conversation-list.scroll-list-container {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 滚动区：移除默认 400px max-height 与 16px padding，由 flex 控制高度 */
+.inbox-conversation-list .scroll-list {
+  max-height: none;
+  flex: 1;
+  padding: 0;
+}
+
+/* 条目间距：覆盖 AnimatedItem 默认 1rem marginBottom，由条目自身 padding 控制节奏 */
+.inbox-conversation-list .scroll-list>* {
+  margin-bottom: 0 !important;
+}
+
+/* 分组标题：退让的辅助色，不可点击 */
+.inbox-group-header {
+  background: var(--hover-bg);
+  user-select: none;
+}
+
+/* 对话条目选中态：左侧色条替代整行填充，遵循无边框设计准则 */
+.inbox-conversation-item--selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--primary-color);
+  border-radius: 0 2px 2px 0;
+}
+
+/* 可访问性：减少动态效果时，禁用条目背景过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .inbox-conversation-item {
+    transition: none !important;
+  }
+}

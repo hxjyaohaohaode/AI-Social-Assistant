@@ -1,0 +1,199 @@
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿// ═══════════════════════════════════════════════════════════
+// BasicLayout 样式 — 可折叠侧边栏布局
+// 依据《界面设计规范.md》第三章布局体系 + 第四章质感谱系 + 第七章透明无边框
+// 所有 CSS 变量来自 tokens.ts 的 cssVariables 注入
+// ═══════════════════════════════════════════════════════════
+
+// ──────────────────────────────────────────────
+// 布局外壳 — 全屏容器，近白基底
+// ──────────────────────────────────────────────
+.layout-shell {
+  position: relative;
+  min-height: 100vh;
+  // 使用近白暖色基底（规范 2.1：禁止纯白 #FFFFFF 作为大面积背景）
+  background-color: var(--color-bg-primary);
+  // 静态微渐变（规范 2.4）：左上到右下，明度变化 2-3%，模拟环境光
+  background-image: linear-gradient(135deg, #FBFBFD 0%, #F7F6F2 100%);
+  overflow-x: hidden;
+}
+
+// ──────────────────────────────────────────────
+// 侧边栏包装器 — fixed 定位，垂直偏移
+// 非对称构图（规范 3.2）：导航不贴左边缘，留出 24px 呼吸空间
+// ──────────────────────────────────────────────
+.layout-shell__sidebar-wrapper {
+  position: fixed;
+  left: 24px;
+  top: 24px;
+  bottom: 24px;
+  z-index: 100;
+  // 入场动画 — 从左侧滑入
+  animation: sidebarEnter 0.5s var(--spring-heavy) both;
+}
+
+@keyframes sidebarEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+// ──────────────────────────────────────────────
+// 侧边栏本体样式由 Sidebar.less 接管（.app-sidebar 及其子元素）
+// 此处不再重复定义，避免 width:22vw 覆盖 var(--sidebar-w) 导致拖拽失效
+// ──────────────────────────────────────────────
+
+// ──────────────────────────────────────────────
+// 主内容区 — padding-left 由 --app-sidebar-width 动态控制
+// 该 CSS 变量由 sidebar 模块在 useEffect 中同步写入 :root
+// 非对称留白：左 (sidebar + 24px 呼吸空间) > 右 32px
+// 内容大胆延伸到边缘（规范 3.5 全面展开平铺）
+// ──────────────────────────────────────────────
+.layout-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  // 非对称 padding：左 = sidebar 实际宽度 + 48px 呼吸空间
+  // 默认值 240px 用于 sidebar 尚未挂载时的初始渲染
+  padding-left: calc(var(--app-sidebar-width, 240px) + 48px);
+  padding-right: 32px;
+  // 入场动画
+  animation: mainContentEnter 0.5s var(--spring-heavy) 0.1s both;
+}
+
+@keyframes mainContentEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ──────────────────────────────────────────────
+// 顶部 HeaderBar — 极简，无边框（规范 7.1）
+// 通过背景色微差区分，非 1px border-bottom
+// 右对齐内容（非对称构图 3.2）
+// ──────────────────────────────────────────────
+.layout-shell__header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  // 顶部留白：24px
+  padding: 24px 0 16px 0;
+  // 极微背景渐变 — 模拟环境光自然过渡（规范 2.4 静态微渐变）
+  background: linear-gradient(180deg,
+      rgba(251, 251, 253, 0.6) 0%,
+      rgba(250, 249, 247, 0) 100%);
+}
+
+// ──────────────────────────────────────────────
+// 内容区 — flex 撑满
+// 错落：与 header 之间有 8px 间距（规范 3.3 基线错落 8-24px）
+// ──────────────────────────────────────────────
+.layout-shell__content {
+  flex: 1;
+  // 与 header 的基线错落
+  padding-top: 8px;
+  // 底部留白
+  padding-bottom: 32px;
+}
+
+// ──────────────────────────────────────────────
+// 底部页脚 — 极简，右对齐
+// ──────────────────────────────────────────────
+.layout-shell__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 0 24px 0;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  // 次内容层 88% 不透明度（规范 2.3）
+  opacity: 0.88;
+}
+
+.layout-shell__footer-separator {
+  opacity: 0.5;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 卡片纸张质感增强（规范 4.7 Paper）
+// 柔和方向性阴影 + 极细微噪点纹理 + 透明边框
+// ═══════════════════════════════════════════════════════════
+.layout-shell__content {
+
+  // 内容区内的卡片统一使用透明边框（规范 7.1）
+  .ant-card {
+    // 透明边框：1px、低不透明度、与背景同色系
+    border: 1px solid rgba(26, 26, 30, 0.06);
+    // 纸张质感：柔和方向性阴影（暖灰调，规范 4.7）
+    box-shadow: 0 1px 3px rgba(120, 110, 95, 0.04), 0 1px 2px rgba(26, 26, 30, 0.03);
+    background: var(--color-bg-card);
+    border-radius: var(--radius-lg);
+    transition: box-shadow 0.3s var(--spring-medium), border-color 0.3s var(--spring-medium), transform 0.3s var(--spring-medium);
+  }
+
+  .ant-card:hover {
+    // 悬浮态：阴影加深 + 极小浮起
+    box-shadow: 0 4px 12px rgba(120, 110, 95, 0.08), 0 2px 6px rgba(26, 26, 30, 0.05);
+    border-color: rgba(26, 26, 30, 0.1);
+    transform: translateY(-1px);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 响应式 — 移动端适配
+// 移动端隐藏侧边栏（MobileTabBar 组件处理底部导航）
+// ═══════════════════════════════════════════════════════════
+@media (max-width: 768px) {
+  .layout-shell__sidebar-wrapper {
+    display: none;
+  }
+
+  .layout-shell__main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .layout-shell__header {
+    padding: 16px 0 12px 0;
+    justify-content: flex-end;
+  }
+
+  .layout-shell__footer {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 16px) + 16px);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 无障碍 — 尊重"减少动态效果"偏好（规范 6.5）
+// ═══════════════════════════════════════════════════════════
+@media (prefers-reduced-motion: reduce) {
+
+  .layout-shell__sidebar-wrapper,
+  .layout-shell__main {
+    animation: none;
+  }
+
+  .app-sidebar {
+    transition: none;
+  }
+
+  .ant-card {
+    transition: none !important;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

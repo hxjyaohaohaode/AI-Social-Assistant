@@ -1,0 +1,142 @@
+// CodeBlock 样式（bits 版）
+// 浅色 github-light 风格：近白底 + 等宽字体 + 玻璃头；颜色全部引用全局浅色变量。
+
+.bits-code-block {
+  --bits-code-bg: #f7f8fa;
+  --bits-code-bg-end: #f5f6f8;
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--bits-code-bg) 0%, var(--bits-code-bg-end) 100%);
+  box-shadow: var(--shadow-md, 0 4px 6px rgba(26, 26, 30, 0.05));
+}
+
+// 玻璃质感头部：半透明近白 + 背景模糊 + 1px 微边（模拟玻璃边缘折射）
+.bits-code-block__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(247, 248, 250, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(26, 26, 30, 0.08);
+}
+
+.bits-code-block__header-icon {
+  color: var(--text-secondary, #6b6a66);
+  flex-shrink: 0;
+}
+
+.bits-code-block__lang {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12px;
+  color: var(--text-secondary, #6b6a66);
+  text-transform: lowercase;
+  margin-right: auto;
+}
+
+.bits-code-block__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  appearance: none;
+  background: rgba(74, 111, 165, 0.08);
+  color: var(--primary-color, #4a6fa5);
+  font-size: 12px;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro, 150ms) var(--spring-medium),
+    transform var(--dur-micro, 150ms) var(--spring-medium);
+}
+
+.bits-code-block__copy:hover {
+  background: rgba(74, 111, 165, 0.14);
+  transform: translateY(-1px);
+}
+
+.bits-code-block__copy:active {
+  transform: translateY(0);
+}
+
+.bits-code-block__copy:focus-visible {
+  outline: 2px solid rgba(166, 200, 255, 0.8);
+  outline-offset: 2px;
+}
+
+.bits-code-block__copy.is-copied {
+  background: rgba(111, 175, 152, 0.16);
+  color: var(--success-color, #6faf9b);
+}
+
+.bits-code-block__pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.bits-code-block__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-color, #1a1a1e);
+  white-space: pre;
+  tab-size: 2;
+}
+
+// token 配色（浅色 github-light 风格，全部经灰度调和）
+.bits-code-block__t--keyword {
+  color: var(--primary-color, #4a6fa5);
+  font-weight: 600;
+}
+
+.bits-code-block__t--string {
+  color: var(--success-color, #6faf9b);
+}
+
+.bits-code-block__t--comment {
+  color: var(--text-tertiary, #8e8d89);
+  font-style: italic;
+}
+
+.bits-code-block__t--number {
+  color: var(--accent-amber, #d4a574);
+}
+
+.bits-code-block__t--function {
+  color: var(--info-color, #5b7db1);
+}
+
+// 注入光标：离散 steps 闪烁（与打字光标语义一致，非位移动画）
+.bits-code-block__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background-color: var(--primary-color, #4a6fa5);
+  animation: bits-code-caret-blink 0.9s steps(1, end) infinite;
+}
+
+@keyframes bits-code-caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-code-block__caret {
+    animation: none;
+    opacity: 1;
+  }
+
+  .bits-code-block__copy {
+    transition: none;
+  }
+}

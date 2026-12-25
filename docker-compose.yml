@@ -1,0 +1,83 @@
+# Docker Compose 本地开发环境
+#
+# 设计意图：
+#   1. 一键启动 PostgreSQL + Redis，供本地后端开发与迁移验证
+#   2. PostgreSQL 数据卷持久化，删除卷才会清空数据
+#   3. Redis 数据卷持久化（AOF 模式）
+#   4. 显式 project name 避免 P1-12 中文目录推导问题
+#
+# 信息时效：截至 2026-07-30，基于 Docker Compose v2 官方文档
+# 使用方式：
+#   1. 启动基础设施：docker compose up -d postgres redis
+#   2. 后端本地开发：cd backend && npm run start:dev（DATABASE_URL 指向 localhost:5432）
+#   3. 查看日志：docker compose logs -f
+#   4. 停止：docker compose down
+#   5. 清空数据：docker compose down -v
+#
+# 限制：
+#   - PostgreSQL 默认无密码限制（仅本地开发），生产请用强密码
+#   - Redis 默认无密码，仅适用于本地开发，生产请加 requirepass
+
+# 显式项目名:避免从中文目录名推导出空 project name
+# 可通过 COMPOSE_PROJECT_NAME 环境变量覆盖
+name: shunshi-weizhen-agent
+
+services:
+  # ───────── PostgreSQL 数据库 ─────────
+  # 主数据库（P0-02：全环境 PostgreSQL 统一）
+  # 密码与 backend/.env / .env.example 的 DATABASE_URL 保持一致（postgres:postgres）
+  postgres:
+    image: postgres:16-alpine
+    container_name: shunshi-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=shunshi_weizhen
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shunshi_weizhen"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - shunshi-net
+
+  # ───────── Redis（任务队列 + 业务客户端） ─────────
+  redis:
+    image: redis:7-alpine
+    container_name: shunshi-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      # Redis 数据持久化（AOF 模式）
+      - redis-data:/data
+    # 2026-08-22：maxmemory-policy 改为 noeviction —— BullMQ 硬性要求
+    # （allkeys-lru 会静默丢任务键，启动时后端 stderr 持续告警）
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shunshi-net
+
+# ───────── 数据卷（持久化） ─────────
+volumes:
+  postgres-data:
+    driver: local
+    name: shunshi-postgres-data
+  redis-data:
+    driver: local
+    name: shunshi-redis-data
+
+# ───────── 网络 ─────────
+networks:
+  shunshi-net:
+    driver: bridge
+    name: shunshi-network

@@ -1,0 +1,35 @@
+// 监控页布局与兜底事件光韵（视觉重构）
+.monitoring-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 14px;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// 兜底事件行 hover 光韵：rgba(166,200,255,*) 微渐变边（规范 6.3 悬停反馈）
+.monitoring-events-table .ant-table-tbody > tr.ant-table-row:hover > td {
+  background: linear-gradient(90deg, rgba(166, 200, 255, 0.14), rgba(166, 200, 255, 0.03)) !important;
+  box-shadow: inset 2px 0 0 rgba(166, 200, 255, 0.55);
+}
+
+// 页内区块标题：纸张卡片的统一头（去 antd Card 默认边框）
+.monitoring-section {
+  background: var(--color-bg-card, #faf9f7);
+  border: 1px solid rgba(166, 200, 255, 0.2);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-paper, 0 4px 12px rgba(120, 110, 95, 0.06));
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
+
+.monitoring-section__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1a1a1e);
+  margin-bottom: 12px;
+}

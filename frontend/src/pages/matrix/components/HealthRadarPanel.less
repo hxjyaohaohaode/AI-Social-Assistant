@@ -1,0 +1,88 @@
+// 账号健康雷达区块（Radar 为氛围背景，数据以右侧条目为准）
+.health-radar-panel {
+  display: flex;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--color-bg-card, #faf9f7);
+  border: 1px solid rgba(166, 200, 255, 0.2);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-paper, 0 4px 12px rgba(120, 110, 95, 0.06));
+  overflow: hidden;
+
+  @media (max-width: 1200px) {
+    flex-direction: column;
+  }
+}
+
+.health-radar-panel__visual {
+  position: relative;
+  flex: 0 0 200px;
+  min-height: 200px;
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  // 亚克力底：让雷达环从分区背景中透出（规范 4.5）
+  background: var(--color-bg-secondary, #f7f8fa);
+
+  @media (max-width: 1200px) {
+    flex-basis: auto;
+    height: 160px;
+  }
+}
+
+.health-radar-panel__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.health-radar-panel__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1a1a1e);
+}
+
+.health-radar-panel__hint {
+  font-size: 11px;
+  color: var(--color-text-tertiary, #8e8d89);
+}
+
+.health-radar-panel__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.health-radar-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+
+  &-name {
+    color: var(--color-text-secondary, #6b6a66);
+  }
+
+  &-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-bg-elevated, #f2f1ed);
+    overflow: hidden;
+  }
+
+  &-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 300ms var(--spring-medium);
+  }
+
+  &-score {
+    text-align: right;
+    font-weight: 600;
+    color: var(--color-text-primary, #1a1a1e);
+    font-variant-numeric: tabular-nums;
+  }
+}

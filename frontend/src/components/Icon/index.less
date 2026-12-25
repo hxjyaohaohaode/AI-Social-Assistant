@@ -1,0 +1,29 @@
+/**
+ * Icon 组件样式
+ *
+ * 仅包含 loading 状态的旋转动画。
+ * 图标本身为矢量 SVG，不依赖额外样式，颜色与尺寸通过 props 控制。
+ */
+
+.icon-spin {
+  /* 循环旋转动画使用 linear 是业界标准（Spring/ease 会导致加速减速不自然）；
+       规范 6.2 禁止 linear 用于「交互过渡」，此处为无限循环装饰动画，属合理例外 */
+  animation: icon-spin 1s linear infinite;
+}
+
+@keyframes icon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 尊重用户的「减少动态效果」系统偏好（WCAG 2.1 SC 2.3.3） */
+@media (prefers-reduced-motion: reduce) {
+  .icon-spin {
+    animation: none;
+  }
+}

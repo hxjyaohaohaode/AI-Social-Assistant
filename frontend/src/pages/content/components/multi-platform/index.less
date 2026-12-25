@@ -1,0 +1,330 @@
+/**
+ * 多平台 AI 适配子组件共享样式
+ *
+ * 涵盖：StyleSelector + AdaptationResultCard
+ *
+ * 设计规范：
+ *   - 浅色基底（规范 2.1）
+ *   - 无边框（规范 7.1）
+ *   - Spring 动效（规范 6.2）
+ *   - 错峰入场（规范 6.4）
+ *   - 平台色彩点缀（规范 2.5）
+ */
+
+@text-primary: #1A1A1E;
+@text-secondary: #6B6A66;
+@text-tertiary: #8E8D89;
+@text-quaternary: #B5B4B0;
+@accent: #4A6FA5;
+@accent-soft: rgba(74, 111, 165, 0.08);
+@accent-softer: rgba(74, 111, 165, 0.04);
+@border-faint: rgba(26, 26, 30, 0.06);
+@spring-easing: cubic-bezier(0.16, 1, 0.3, 1);
+@spring-duration: 320ms;
+
+/* ============ StyleSelector 风格选择器 ============ */
+.style-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    height: 100%;
+}
+
+.style-selector__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: @text-primary;
+
+    :global(.anticon) {
+        color: @accent;
+    }
+}
+
+.style-selector__section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.style-selector__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 500;
+    color: @text-secondary;
+}
+
+.style-selector__value-tag {
+    font-size: 11px;
+    color: @accent;
+    background: @accent-soft;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.style-selector__radio-group {
+    width: 100%;
+}
+
+.style-selector__radio {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    transition: background @spring-duration @spring-easing;
+
+    &:hover {
+        background: @accent-softer;
+    }
+}
+
+.style-selector__radio-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.style-selector__radio-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: @text-primary;
+}
+
+.style-selector__radio-desc {
+    font-size: 11px;
+    color: @text-tertiary;
+    line-height: 1.5;
+}
+
+.style-selector__checkbox-group {
+    width: 100%;
+}
+
+.style-selector__checkbox {
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: background @spring-duration @spring-easing;
+
+    &:hover {
+        background: @accent-softer;
+    }
+}
+
+.style-selector__platform-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.style-selector__footer {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.style-selector__hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: @text-tertiary;
+}
+
+/* ============ AdaptationResultCard 适配结果卡片 ============ */
+.adaptation-card {
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(26, 26, 30, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: adaptation-card-enter @spring-duration @spring-easing both;
+
+    @keyframes adaptation-card-enter {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
+.adaptation-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed @border-faint;
+}
+
+.adaptation-card__platform {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: @text-primary;
+}
+
+.adaptation-card__platform-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.adaptation-card__platform-name {
+    color: @text-primary;
+}
+
+.adaptation-card__size-tag {
+    font-size: 11px !important;
+    color: @text-tertiary !important;
+    background: @accent-softer !important;
+    border: none !important;
+    padding: 1px 8px !important;
+    border-radius: 6px !important;
+    margin: 0 !important;
+    line-height: 1.6 !important;
+}
+
+.adaptation-card__cover-tip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: @text-tertiary;
+    max-width: 50%;
+    cursor: help;
+
+    :global(.anticon) {
+        flex-shrink: 0;
+    }
+
+    > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.adaptation-card__section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.adaptation-card__section-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: @text-tertiary;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    :global(.anticon) {
+        color: @accent;
+    }
+}
+
+.adaptation-card__char-count {
+    margin-left: auto;
+    font-size: 10px;
+    color: @text-quaternary;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.adaptation-card__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: @text-primary;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.adaptation-card__body {
+    font-size: 12px;
+    color: @text-secondary;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.adaptation-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.adaptation-card__tag {
+    font-size: 11px !important;
+    color: @accent !important;
+    background: @accent-soft !important;
+    border: none !important;
+    padding: 1px 8px !important;
+    border-radius: 6px !important;
+    margin: 0 !important;
+    line-height: 1.6 !important;
+}
+
+.adaptation-card__cover {
+    font-size: 12px;
+    color: @text-secondary;
+    line-height: 1.6;
+    padding: 8px 10px;
+    background: @accent-softer;
+    border-radius: 8px;
+    word-break: break-word;
+}
+
+.adaptation-card__footer {
+    padding-top: 10px;
+    border-top: 1px dashed @border-faint;
+}
+
+/* ============ 响应式：移动端 ============ */
+@media (max-width: 768px) {
+    .style-selector {
+        padding: 14px;
+        gap: 14px;
+    }
+
+    .adaptation-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .adaptation-card__cover-tip {
+        max-width: 100%;
+        margin-top: 4px;
+    }
+}
+
+/* ============ 尊重 Reduce Motion ============ */
+@media (prefers-reduced-motion: reduce) {
+    .adaptation-card,
+    .style-selector__radio,
+    .style-selector__checkbox {
+        animation: none;
+        transition: none;
+        opacity: 1;
+        transform: none;
+    }
+}

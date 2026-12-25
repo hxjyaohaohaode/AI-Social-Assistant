@@ -1,0 +1,134 @@
+/*
+ * AnimatedList 样式
+ *
+ * 浅色主题适配说明：
+ * - 滚动条轨道/滑块由原始深色 (#120F17/#2F293A) 改为浅色近白色阶。
+ * - 条目背景由深色改为燕麦白卡片 (#F5F3EF)，选中态叠加柔和强调色。
+ * - 文字色由 white 改为深石墨 (#1A1A1E)，遵循纯硬色禁令。
+ * - 顶部/底部渐变由深色改为米白 (#FAF9F7)，与浅色背景自然融合。
+ * - 选中态通过左侧色条与背景微变体现，遵循无边框/微渐变准则。
+ */
+
+.scroll-list-container {
+  position: relative;
+  width: 500px;
+}
+
+.scroll-list {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* 自定义滚动条：浅色近白色阶 */
+.scroll-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll-list::-webkit-scrollbar-track {
+  background: #f7f8fa;
+  border-radius: 4px;
+}
+
+.scroll-list::-webkit-scrollbar-thumb {
+  background: #d4d4dc;
+  border-radius: 4px;
+}
+
+.scroll-list::-webkit-scrollbar-thumb:hover {
+  background: #b8b8c0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 条目：燕麦白卡片背景，微渐变模拟环境光（左上到右下，明度微变） */
+.item {
+  padding: 16px;
+  background-color: #f5f3ef;
+  background-image: linear-gradient(135deg, #fbfaf8 0%, #f5f3ef 100%);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  transition: background-color 0.2s var(--spring-medium), transform 0.2s var(--spring-medium);
+  position: relative;
+  overflow: hidden;
+}
+
+.item:hover {
+  background-color: #f0eee9;
+  transform: translateY(-1px);
+}
+
+/* 选中态：叠加柔和强调色微渐变 + 左侧色条，替代原始深色填充 */
+.item.selected {
+  background-color: #eef1f7;
+  background-image: linear-gradient(135deg, #f3f5fa 0%, #eef1f7 100%);
+}
+
+.item.selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: #4a6fa5;
+  border-radius: 2px 0 0 2px;
+}
+
+.item-text {
+  color: #1a1a1e;
+  margin: 0;
+}
+
+/* 顶部渐变遮罩：米白到透明 */
+.top-gradient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50px;
+  background: linear-gradient(to bottom, #faf9f7, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s var(--spring-medium);
+}
+
+/* 底部渐变遮罩：米白到透明 */
+.bottom-gradient {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: linear-gradient(to top, #faf9f7, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s var(--spring-medium);
+}
+
+/* 可访问性：尊重减少动态效果偏好，禁用条目悬浮位移与过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: background-color 0.2s steps(1);
+  }
+
+  .item:hover {
+    transform: none;
+  }
+
+  .top-gradient,
+  .bottom-gradient {
+    transition: none;
+  }
+
+  /* motion 库会自动将 spring 动画降级为瞬时切换，
+     此处补充 CSS 兜底，确保无动画偏好下条目无缩放位移 */
+  .scroll-list>* {
+    transform: none !important;
+  }
+}

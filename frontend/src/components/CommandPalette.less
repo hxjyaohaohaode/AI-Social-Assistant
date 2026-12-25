@@ -1,0 +1,219 @@
+/* ============================================================
+ * CommandPalette 全局命令面板样式
+ *
+ * 设计依据（依据《界面设计规范.md》）：
+ * - 第二章 2.1：浅色基底，米白 / 燕麦白背景
+ * - 第二章 2.3：不透明度阶梯（背景层 60-75% / 幽灵层 10-25%）
+ * - 第四章 4.2：玻璃质感（backdrop-blur 12-24px + 不透明度 60-80% + 1px 内发光）
+ * - 第四章 4.5：亚克力质感叠加（噪点纹理 + 含蓄层次）
+ * - 第六章 6.2：Spring 物理动画（cubic-bezier 模拟）
+ * - 第七章 7.1：无边框设计，边界通过留白与色彩差异定义
+ * - 第九章 9.3：完整键盘可达（焦点环 + ARIA）
+ * ============================================================ */
+
+.global-cmd-palette__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(26, 26, 30, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.global-cmd-palette {
+  width: min(640px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  /* 玻璃质感：浅色基底 + 高斯模糊 + 边缘内发光 */
+  background: rgba(250, 249, 247, 0.85);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 24px 48px -12px rgba(26, 26, 30, 0.18),
+    0 8px 16px -4px rgba(26, 26, 30, 0.08);
+  /* 微噪点纹理（亚克力质感 4.5） */
+  background-image:
+    radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(74, 111, 165, 0.04) 0%, transparent 50%);
+  overflow: hidden;
+}
+
+.global-cmd-palette__input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(26, 26, 30, 0.06);
+}
+
+.global-cmd-palette__search-icon {
+  color: var(--text-tertiary, #8E8D89);
+  flex-shrink: 0;
+}
+
+.global-cmd-palette__input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-color, #1A1A1E);
+  font-family: inherit;
+}
+
+.global-cmd-palette__input::placeholder {
+  color: var(--text-quaternary, #B5B4B0);
+  font-weight: 400;
+}
+
+.global-cmd-palette__kbd-hint {
+  padding: 2px 8px;
+  background: rgba(26, 26, 30, 0.06);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary, #6B6A66);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  flex-shrink: 0;
+}
+
+.global-cmd-palette__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 8px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 26, 30, 0.12) transparent;
+}
+
+.global-cmd-palette__list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.global-cmd-palette__list::-webkit-scrollbar-thumb {
+  background: rgba(26, 26, 30, 0.12);
+  border-radius: 3px;
+}
+
+.global-cmd-palette__empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-tertiary, #8E8D89);
+  font-size: 14px;
+}
+
+.global-cmd-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: inherit;
+}
+
+.global-cmd-palette__item--active {
+  background: rgba(74, 111, 165, 0.08);
+  transform: translateX(2px);
+}
+
+.global-cmd-palette__item--action .global-cmd-palette__item-icon {
+  color: var(--color-primary, #4A6FA5);
+}
+
+.global-cmd-palette__item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(26, 26, 30, 0.04);
+  border-radius: 8px;
+  color: var(--text-secondary, #6B6A66);
+  flex-shrink: 0;
+}
+
+.global-cmd-palette__item--active .global-cmd-palette__item-icon {
+  background: rgba(74, 111, 165, 0.12);
+  color: var(--color-primary, #4A6FA5);
+}
+
+.global-cmd-palette__item-label {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-color, #1A1A1E);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.global-cmd-palette__item-section {
+  font-size: 11px;
+  color: var(--text-tertiary, #8E8D89);
+  background: rgba(26, 26, 30, 0.04);
+  padding: 2px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+/* 高亮匹配文本 */
+.global-cmd-palette mark.cmd-highlight,
+.global-cmd-palette__item mark.cmd-highlight {
+  background: rgba(232, 168, 56, 0.18);
+  color: inherit;
+  padding: 1px 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.global-cmd-palette__footer {
+  display: flex;
+  gap: 16px;
+  padding: 10px 20px;
+  border-top: 1px solid rgba(26, 26, 30, 0.06);
+  background: rgba(245, 243, 239, 0.4);
+}
+
+.global-cmd-palette__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-tertiary, #8E8D89);
+}
+
+.global-cmd-palette__hint kbd {
+  padding: 2px 6px;
+  background: rgba(26, 26, 30, 0.06);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary, #6B6A66);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/* 减少动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .global-cmd-palette__item {
+    transition: none;
+  }
+
+  .global-cmd-palette__item--active {
+    transform: none;
+  }
+}

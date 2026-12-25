@@ -1,0 +1,42 @@
+/*
+ * ScrollReveal 样式
+ *
+ * 浅色主题适配说明：
+ * - 原始样式不含硬色，保持中性。
+ * - 文字色继承上下文，确保在浅色背景下可读。
+ */
+
+.scroll-reveal {
+  margin: 20px 0;
+}
+
+.scroll-reveal-text {
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  line-height: 1.5;
+  font-weight: 600;
+  /* 浅色主题：文字色继承，避免纯黑 */
+  color: inherit;
+}
+
+.word {
+  display: inline-block;
+  will-change: opacity, filter;
+}
+
+/* block 模式：包裹内容区块的容器，不引入额外视觉，仅承载动效 */
+.scroll-reveal-block {
+  /* 容器本身无背景无边框，由内部 children 自带样式 */
+  will-change: opacity, transform;
+}
+
+/* 可访问性：尊重减少动态效果偏好，禁用模糊与旋转的视觉变化 */
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .scroll-reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

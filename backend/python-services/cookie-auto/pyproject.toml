@@ -1,0 +1,23 @@
+[project]
+name = "cookie-auto"
+version = "0.1.0"
+description = "Cookie 自动化子系统 - OAuth 数据校准与降级补位通道"
+requires-python = ">=3.11"
+license = { text = "Internal Use Only" }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+# Task 6.1.3 (P1-11.4): --cov 范围从 model/ 扩至关键路径 workers/ + baijiahao_uploader
+# （本次 SyntaxWarning 修复对象）。全量 libs/ 体量过大且大量为浏览器自动化长尾，
+# 按"关键路径"原则取舍。注意：分母扩大后全局 fail-under 暂定 28（2026-08-14 实测 30.86%）（model 子集自身仍 >=80，
+# 由 test_model_* 保证），后续补测 workers/uploader 后逐步回调。
+addopts = "-v --cov=model --cov=workers --cov=libs/sau/uploader/baijiahao_uploader --cov-report=term-missing --cov-fail-under=28"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP"]
+ignore = ["E501"]

@@ -1,0 +1,182 @@
+// 流星登录界面 — 浅色主题样式
+// MATRIX 作为全屏背景层，登录卡片水平垂直双居中
+
+.lightfall-login {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #FAF9F7 0%, #F5F3EF 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightfall-login__bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: auto;
+}
+
+.lightfall-login__matrix-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 40px;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.5;
+}
+
+.lightfall-login__matrix-bg .text-pressure-flex {
+  justify-content: center;
+}
+
+.lightfall-login__matrix-bg .text-pressure-title {
+  text-align: center;
+  font-size: clamp(180px, 22vw, 320px) !important;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.lightfall-login__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 440px;
+  padding: 0 40px;
+  pointer-events: none;
+}
+
+.lightfall-login__brand {
+  margin-bottom: 32px;
+  text-align: center;
+  animation: lightfallSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 0.1s;
+}
+
+.lightfall-login__title {
+  font-size: 30px;
+  font-weight: 600;
+  color: #1A1A1E;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  margin: 0 0 10px;
+}
+
+.lightfall-login__subtitle {
+  font-size: 14px;
+  color: #6B6A66;
+  letter-spacing: 0.06em;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.lightfall-login__card {
+  pointer-events: auto;
+  background: rgba(250, 249, 247, 0.62);
+  backdrop-filter: blur(24px) saturate(1.15);
+  -webkit-backdrop-filter: blur(24px) saturate(1.15);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(26, 26, 30, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  padding: 44px 40px;
+  animation: lightfallSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 0.25s;
+  transition: box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lightfall-login__card {
+  .ant-form-item { margin-bottom: 20px; }
+  .ant-input-affix-wrapper, .ant-input {
+    border: none;
+    background: rgba(26, 26, 30, 0.03);
+    border-radius: 10px;
+    padding: 10px 14px;
+    transition: background 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ant-input-affix-wrapper:hover, .ant-input:hover { background: rgba(26, 26, 30, 0.05); }
+  .ant-input-affix-wrapper-focused, .ant-input-affix-wrapper:focus-within, .ant-input:focus {
+    background: rgba(26, 26, 30, 0.04);
+    box-shadow: 0 0 0 2px rgba(74, 111, 165, 0.15);
+    outline: none;
+  }
+  .ant-input-affix-wrapper .ant-input-prefix { color: #8E8D89; margin-right: 10px; }
+  .ant-form-item-has-error .ant-input-affix-wrapper, .ant-form-item-has-error .ant-input {
+    background: rgba(199, 62, 62, 0.04);
+    box-shadow: 0 0 0 2px rgba(199, 62, 62, 0.12);
+  }
+  .ant-form-item-explain-error { color: #C73E3E; font-size: 12px; margin-top: 4px; }
+}
+
+.lightfall-login__card .ant-btn-primary {
+  height: 44px;
+  border-radius: 10px;
+  background: #4A6FA5;
+  border: none;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 12px rgba(74, 111, 165, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover { background: #5B7FB5; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(74, 111, 165, 0.35); }
+  &:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(74, 111, 165, 0.2); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.3), 0 4px 12px rgba(74, 111, 165, 0.25); }
+}
+
+.lightfall-login__switch {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 13px;
+  color: #8E8D89;
+  letter-spacing: 0.02em;
+}
+
+.lightfall-login__switch-btn {
+  background: none;
+  border: none;
+  padding: 0 0 0 4px;
+  margin-left: 4px;
+  color: #4A6FA5;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover { color: #5B7FB5; text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(74, 111, 165, 0.3); border-radius: 4px; }
+}
+
+@keyframes lightfallSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightfall-login__brand, .lightfall-login__card { animation: none; }
+  .lightfall-login__card { transition: none; }
+}
+
+@media (max-width: 768px) {
+  .lightfall-login { align-items: flex-start; padding-top: 12vh; }
+  .lightfall-login__content { max-width: 400px; padding: 0 24px; }
+  .lightfall-login__title { font-size: 26px; }
+  .lightfall-login__card { padding: 32px 24px; border-radius: 16px; }
+  .lightfall-login__matrix-bg .text-pressure-title { font-size: clamp(120px, 30vw, 200px) !important; }
+}
+
+@media (max-width: 480px) {
+  .lightfall-login { padding-top: 8vh; }
+  .lightfall-login__content { max-width: 100%; padding: 0 16px; }
+  .lightfall-login__card { padding: 28px 20px; }
+}

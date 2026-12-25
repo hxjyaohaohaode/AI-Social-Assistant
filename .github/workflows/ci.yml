@@ -1,0 +1,464 @@
+name: Production gates
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Task 6.1.1（H-08/E8）：单条命令带 --coverage，禁止拆两步重复跑测试。
+      # jest.config.js 已将 collectCoverageFrom 限定为高风险模块集合
+      # （auth / permission 守卫 / content owner / pending+workflow / common fallback）
+      # 并对该集合设 branches>=80 阈值——未达标本步退出非 0（含 B-02 权限运行时反射测试等全部套件）。
+      # --runInBand 沿用既有语义（避免 CI runner 资源争抢）。
+      - run: npx jest --coverage --silent --runInBand
+      - run: npm run contract:scan
+      - run: npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # M-06: 构建峰值内存记录（GNU time -v 输出 Maximum resident set size；
+      # 工具缺失或行未捕获仅告警，不改变构建本身的成败语义）
+      - name: Build frontend (record peak memory)
+        run: |
+          set -o pipefail
+          if [ -x /usr/bin/time ]; then
+            /usr/bin/time -v npm run build 2>&1 | tee build-time.log
+            status=$?
+          else
+            echo "::warning::/usr/bin/time not available on runner, plain build"
+            npm run build
+            status=$?
+          fi
+          grep 'Maximum resident set size' build-time.log 2>/dev/null \
+            || echo "::warning::peak memory line not captured"
+          exit $status
+      # B-01: 生产产物 baseURL 双重序列化断言（构建后立即校验 dist）
+      - run: node scripts/assert-baseurl.mjs
+      # N-01: 关键配置文件 BOM 编码检查（脚本位于仓库根 scripts/）
+      - name: BOM encoding check
+        working-directory: .
+        run: node scripts/check-bom.mjs
+      - run: npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
+
+  cookie-auto:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/python-services/cookie-auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/python-services/cookie-auto/requirements.txt
+      - run: pip install --requirement requirements.txt
+      - run: pytest
+      - run: pip install pip-audit==2.10.1
+      - run: pip-audit --requirement requirements.txt
+
+  docker-builds:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            context: backend
+            file: backend/Dockerfile
+          - name: frontend
+            context: frontend
+            file: frontend/Dockerfile
+          - name: cookie-auto
+            context: backend/python-services/cookie-auto
+            file: backend/python-services/cookie-auto/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          tags: shunshi/${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  # Task 6.4.3 / H-07 / E9：根 render.yaml 必需环境变量集合检查。
+  # backend/render.yaml 落后副本已删除，根 render.yaml 为唯一权威；本 job 防止 Blueprint
+  # 演进时误删启动必需变量。不安装依赖（秒级 job）：脚本优先复用 workspace node_modules
+  # 已有的 js-yaml，两处均不可用时回退行级解析（双路径本地已验证键集合一致）。
+  blueprint-env:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Render Blueprint required env check
+        run: npm run render:check
+
+  # Task 6.4.1：真实容器迁移往返验证（空库 run → 断言关键表 → revert 循环到零 → 断言表删
+  # → 再 run → 断言表 + schema 列抽查）。覆盖 Task 3.1 fallback_events / 2.3 metrics /
+  # 3.5 pending+workflow 三批迁移的完整 up/down/up 往返。
+  # 版本与 docker-compose.yml / smoke job 对齐（postgres:16-alpine / redis:7-alpine）。
+  # 命令对齐 backend/package.json 实际 scripts：migration:run:prod（与根 render.yaml
+  # preDeployCommand 同名）；revert 无 prod 脚本，直接调用 typeorm CLI dist 版（等价）。
+  # 设计依据（2026-08-14 本机实测 + typeorm 0.3 CLI 源码核实）：migration:revert 每次仅
+  # 回滚一个迁移，且库中无迁移时打印 "Nothing to revert" 且退出码为 0——判停必须查询
+  # migrations 表行数，不能依赖退出码。
+  migrations:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shunshi_migration
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shunshi_migration"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shunshi_migration
+      DB_SSL: "false"
+      EXPECTED_TABLES: users,roles,fallback_events,metrics_route_performance,metrics_web_vitals,pending_executions,workflow_executions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Write db assert helper
+        run: |
+          cat > db-assert.mjs <<'EOF'
+          import { Client } from 'pg';
+
+          const tables = (process.env.ASSERT_TABLES || '').split(',').filter(Boolean);
+          const expectMigrations = Number(process.env.EXPECT_MIGRATIONS || 0);
+          const expectAbsent = process.env.EXPECT_ABSENT === '1';
+          const columnChecks = (process.env.CHECK_COLUMNS || '').split(',').filter(Boolean)
+            .map((pair) => pair.split(':'));
+
+          const client = new Client({ connectionString: process.env.DATABASE_URL });
+          await client.connect();
+          let failures = 0;
+
+          for (const table of tables) {
+            const result = await client.query(`SELECT to_regclass('${table}') AS reg`);
+            const exists = Boolean(result.rows[0].reg);
+            const ok = expectAbsent ? !exists : exists;
+            console.log(`  [${ok ? 'PASS' : 'FAIL'}] table ${table} ${expectAbsent ? 'absent' : 'exists'}`);
+            if (!ok) failures += 1;
+          }
+
+          if (expectMigrations > 0) {
+            const result = await client.query('SELECT count(*)::int AS n FROM migrations');
+            const ok = result.rows[0].n === expectMigrations;
+            console.log(`  [${ok ? 'PASS' : 'FAIL'}] migrations rows = ${result.rows[0].n} (expect ${expectMigrations})`);
+            if (!ok) failures += 1;
+          }
+
+          for (const [table, column] of columnChecks) {
+            const result = await client.query(
+              `SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name='${table}' AND column_name='${column}'`,
+            );
+            const ok = result.rows[0].n === 1;
+            console.log(`  [${ok ? 'PASS' : 'FAIL'}] column ${table}.${column}`);
+            if (!ok) failures += 1;
+          }
+
+          await client.end();
+          process.exit(failures === 0 ? 0 : 1);
+          EOF
+          node --check db-assert.mjs
+      - name: Migration run on empty database
+        run: npm run migration:run:prod
+      - name: Assert key tables exist after first run
+        env:
+          ASSERT_TABLES: ${{ env.EXPECTED_TABLES }}
+          EXPECT_MIGRATIONS: 14
+        run: node db-assert.mjs
+      - name: Migration revert all (loop to zero)
+        run: |
+          count_migrations() {
+            node -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:process.env.DATABASE_URL});await c.connect();const r=await c.query('SELECT count(*)::int AS n FROM migrations');console.log(r.rows[0].n);await c.end()})()"
+          }
+          for round in $(seq 1 10); do
+            remaining=$(count_migrations)
+            if [ "$remaining" -eq 0 ]; then
+              echo "all migrations reverted to zero after $((round-1)) rounds"
+              break
+            fi
+            echo "revert round $round (remaining=$remaining)"
+            node node_modules/typeorm/cli.js migration:revert -d dist/data-source.js
+          done
+          final=$(count_migrations)
+          if [ "$final" -ne 0 ]; then
+            echo "::error::migrations table not empty after revert loop: $final rows left"
+            exit 1
+          fi
+      - name: Assert key tables dropped after revert
+        env:
+          ASSERT_TABLES: ${{ env.EXPECTED_TABLES }}
+          EXPECT_ABSENT: "1"
+        run: node db-assert.mjs
+      - name: Migration re-run (complete roundtrip)
+        run: npm run migration:run:prod
+      - name: Assert tables and schema columns after re-run
+        env:
+          ASSERT_TABLES: ${{ env.EXPECTED_TABLES }}
+          EXPECT_MIGRATIONS: 14
+          CHECK_COLUMNS: fallback_events:trace_id,pending_executions:owner_user_id
+        run: node db-assert.mjs
+
+  # Task 1.5（spec deep-harden-fallback-matrix / B-01）：生产 dist + 后端真实启动 smoke。
+  # 链路：PostgreSQL/Redis 服务容器（与 docker-compose.yml 同版本 postgres:16-alpine / redis:7-alpine）
+  #   → 后端以生产级 fail-closed 环境变量启动（NODE_ENV=production，TypeORM migrationsRun 自动迁移）
+  #   → 前端 dist 静态服务（SPA fallback）→ HTTP 级闭环（dist 首页 / 真实 401 / 登录 / profile / capabilities）。
+  # 环境变量与代码校验点一一对应（2026-08-14 核实）：
+  #   JWT_SECRET/ENCRYPTION_KEY >=32（secrets.bootstrap.ts:44/56）、DATABASE_URL/REDIS_URL fail-closed
+  #   （database.config.ts:114 / redis.config.ts:33）、BOOTSTRAP 超管密码 >=12 含大小写数字符号
+  #   （super-admin.bootstrap.ts:37-54）、OSS_* 仅构造存在性校验不真连远端（oss.service.ts:46，dummy 可行）、
+  #   CORS_ALLOWED_ORIGINS 禁 '*'（main.ts:66-85）、CUSTOMER_SERVICE_WEBHOOK_SECRET >=32
+  #   （customer-service.module.ts:68-77）、OAUTH_STATE_SECRET >=32（oauth-state.util.ts:193-204）、
+  #   COOKIE_AUTO_BASE_URL + COOKIE_AUTO_INTERNAL_TOKEN >=32（cookie-bridge http-client.service.ts:50-60）。
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shunshi_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shunshi_smoke"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SMOKE_DIST_URL: http://127.0.0.1:4173
+      SMOKE_API_URL: http://127.0.0.1:3002/api
+      SMOKE_EMAIL: smoke-admin@example.com
+      SMOKE_PASSWORD: Smoke#Admin2026!Ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install & build backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+      - name: Install & build frontend dist (+ baseURL assertion)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          node scripts/assert-baseurl.mjs
+      - name: Serve dist (SPA fallback)
+        run: |
+          nohup node scripts/smoke/serve-dist.mjs frontend/dist 4173 > /tmp/dist-server.log 2>&1 &
+          echo $! > /tmp/dist-server.pid
+          for i in $(seq 1 10); do
+            if curl -sf http://127.0.0.1:4173/ > /dev/null 2>&1; then
+              echo "dist server ready"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::dist server not ready in 10s"
+          cat /tmp/dist-server.log
+          exit 1
+      - name: Start backend (production env, migrations auto-run)
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          PORT: 3002
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shunshi_smoke
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: ci-smoke-jwt-secret-0123456789abcdef0123456789abcdef
+          ENCRYPTION_KEY: ci-smoke-encryption-key-0123456789abcdef0123
+          BOOTSTRAP_SUPER_ADMIN_EMAIL: smoke-admin@example.com
+          BOOTSTRAP_SUPER_ADMIN_PASSWORD: Smoke#Admin2026!Ci
+          OSS_ACCESS_KEY_ID: ci-dummy-key-id
+          OSS_ACCESS_KEY_SECRET: ci-dummy-key-secret
+          OSS_BUCKET: ci-dummy-bucket
+          OSS_REGION: oss-cn-hangzhou
+          CUSTOMER_SERVICE_WEBHOOK_SECRET: ci-smoke-webhook-secret-0123456789abcdef
+          OAUTH_STATE_SECRET: ci-smoke-oauth-state-secret-0123456789abcdef
+          CORS_ALLOWED_ORIGINS: http://127.0.0.1:4173,http://localhost:4173
+          COOKIE_AUTO_BASE_URL: http://127.0.0.1:8100
+          COOKIE_AUTO_INTERNAL_TOKEN: ci-smoke-cookie-auto-internal-token-0123456789
+        run: |
+          nohup node dist/main.js > /tmp/backend-smoke.log 2>&1 &
+          echo $! > /tmp/backend.pid
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3002/api/health > /dev/null 2>&1; then
+              echo "backend ready (health 200) after ~$((i*2))s"; exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::backend not ready in 120s"
+          tail -n 100 /tmp/backend-smoke.log
+          exit 1
+      - name: Run smoke (dist -> 401 -> login -> profile -> capabilities)
+        run: node scripts/smoke/smoke.mjs
+      - name: Dump logs & stop services
+        if: always()
+        run: |
+          echo '===== backend log (tail 120) ====='
+          tail -n 120 /tmp/backend-smoke.log 2>/dev/null || echo '(no backend log)'
+          echo '===== dist server log (tail 40) ====='
+          tail -n 40 /tmp/dist-server.log 2>/dev/null || echo '(no dist server log)'
+          kill "$(cat /tmp/backend.pid 2>/dev/null)" 2>/dev/null || true
+          kill "$(cat /tmp/dist-server.pid 2>/dev/null)" 2>/dev/null || true
+  # Task 6.2（M-01 升级）：OpenAPI 契约三段式——导出 → 前端类型生成 → diff 门禁
+  openapi-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: shunshi_openapi }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shunshi_openapi"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shunshi_openapi
+      REDIS_URL: redis://localhost:6379/0
+      OSS_ACCESS_KEY_ID: ci-dummy-key-id
+      OSS_ACCESS_KEY_SECRET: ci-dummy-key-secret
+      OSS_BUCKET: ci-dummy-bucket
+      OSS_REGION: oss-cn-hangzhou
+      ENCRYPTION_KEY: ci-openapi-dummy-encryption-key-0123456789abcdef
+      JWT_SECRET: ci-openapi-dummy-jwt-secret-0123456789abcdef
+      JWT_REFRESH_SECRET: ci-openapi-dummy-jwt-refresh-secret-0123456
+      COOKIE_ENCRYPTION_KEY: ci-openapi-dummy-cookie-encryption-key-01234
+      CUSTOMER_SERVICE_WEBHOOK_SECRET: ci-openapi-dummy-webhook-secret-01234567
+      OAUTH_STATE_SECRET: ci-openapi-dummy-oauth-state-secret-0123456789
+      COOKIE_AUTO_INTERNAL_TOKEN: ci-openapi-dummy-cookie-auto-internal-token-0123
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Backend install + export OpenAPI
+        working-directory: backend
+        run: |
+          npm ci
+          npm run openapi:export
+      - name: Frontend types from OpenAPI
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run openapi:types
+      - name: Generated types must typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+      - name: OpenAPI contract diff
+        run: node scripts/openapi-diff.mjs
+      - name: Upload OpenAPI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-json
+          path: backend/dist/openapi.json
+
+  # Task 6.1（H-08）：前端单元测试（vitest）独立门禁
+  frontend-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Unit tests (vitest)
+        run: npm run test
+        working-directory: frontend
+      - name: Type check
+        run: npx tsc --noEmit
+        working-directory: frontend

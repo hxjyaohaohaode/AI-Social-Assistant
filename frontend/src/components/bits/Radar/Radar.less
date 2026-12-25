@@ -1,0 +1,24 @@
+// Radar 样式（bits 版）：容器撑满父级；WebGL 画布与 SVG 降级共用。
+
+.bits-radar {
+  width: 100%;
+  height: 100%;
+  position: relative;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.bits-radar__fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* WebGL 版由 visibilitychange/rAF 驱动；SVG 降级版本身即为静态直出，
+     此处无需额外处理，保留钩子以显式声明降级意图。 */
+}

@@ -1,0 +1,178 @@
+// ═══════════════════════════════════════════════════════════
+// MobileLayout 移动端布局样式（任务1.2）
+// 依据《界面设计规范.md》
+//   - 第二章 2.1 浅色基底（暖米白 #FAF9F7，禁止纯白）
+//   - 第三章 3.5 全面展开平铺（内容延伸到屏幕边缘）
+//   - 第四章 4.2 玻璃质感（顶部导航）
+//   - 第七章 7.1 无边框设计（透明边框 + 阴影区分）
+// ═══════════════════════════════════════════════════════════
+
+.mobile-layout {
+  position: relative;
+  min-height: 100vh;
+  // 浅色暖米白基底（规范 2.1）
+  background-color: var(--color-bg-primary, #FAF9F7);
+  // 静态微渐变模拟环境光
+  background-image: linear-gradient(180deg, #FBFBFD 0%, #F7F6F2 100%);
+  // 全屏布局，无横向滚动
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// ──────────────────────────────────────────────
+// 顶部导航 — 玻璃质感，固定顶部
+// 三段式：左（菜单触发）+ 中（logo + 标题）+ 右（铃铛）
+// ──────────────────────────────────────────────
+.mobile-layout__header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  // 玻璃质感（规范 4.2）
+  background: rgba(250, 249, 247, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  // 透明下边框（规范 7.1）— 视觉几乎不可见，但提供层次
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 8px rgba(26, 26, 30, 0.04);
+  // 安全区顶部留白（刘海屏）
+  padding-top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.mobile-layout__header-left,
+.mobile-layout__header-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 44px; // 触控区域 ≥ 44px
+}
+
+.mobile-layout__header-right {
+  justify-content: flex-end;
+}
+
+.mobile-layout__header-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  // 内容溢出省略
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.mobile-layout__logo {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  // 与标题对齐
+  filter: drop-shadow(0 1px 2px rgba(26, 26, 30, 0.04));
+}
+
+.mobile-layout__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1A1A1E);
+  letter-spacing: 0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 通知铃铛按钮 — 透明背景，触控友好
+.mobile-layout__bell {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-text-secondary, #6B6A66);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1));
+
+  &:active {
+    background: var(--color-accent-bg, rgba(74, 111, 165, 0.08));
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--color-accent-bg, rgba(74, 111, 165, 0.16));
+  }
+}
+
+// ──────────────────────────────────────────────
+// 内容区 — 可滚动，padding 留出 TabBar 空间
+// TabBar 高度 56px + safe-area-inset-bottom
+// ──────────────────────────────────────────────
+.mobile-layout__content {
+  flex: 1 1 auto;
+  // 底部留白：TabBar 高度 56px + 凸起按钮溢出 14px + 安全区
+  padding-bottom: calc(56px + 20px + env(safe-area-inset-bottom, 0px));
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 12px;
+  // 入场动画（规范 6.4 渐进式）
+  animation: mobileContentEnter 0.4s var(--spring-heavy, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes mobileContentEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ──────────────────────────────────────────────
+// 全局移动端响应式调整（针对 antd 组件）
+// ──────────────────────────────────────────────
+@media (max-width: 768px) {
+  // 让 antd Row/Col 在移动端默认单列堆叠
+  .ant-row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  // 内容容器去除外边距，全面展开平铺（规范 3.5）
+  .page-container {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  // 修复 antd Modal 在移动端的全屏展示
+  .ant-modal {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto !important;
+  }
+
+  .ant-modal .ant-modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+}
+
+// 无障碍：减少动态效果降级
+@media (prefers-reduced-motion: reduce) {
+  .mobile-layout__content {
+    animation: none !important;
+  }
+
+  .mobile-layout__bell {
+    transition: none !important;
+  }
+}

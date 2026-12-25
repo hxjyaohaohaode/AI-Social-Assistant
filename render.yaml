@@ -1,0 +1,143 @@
+# Render Blueprint — 顺势而为智能体软件
+# 官方规范: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: shunshi-postgres
+    plan: basic-256mb
+    region: singapore
+    databaseName: shunshi
+    user: shunshi
+    ipAllowList: []
+
+services:
+  - type: keyvalue
+    name: shunshi-redis
+    plan: starter
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+
+  - type: web
+    name: shunshi-backend
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    preDeployCommand: npm run migration:run:prod
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 8080
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shunshi-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shunshi-redis
+          property: connectionString
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://shunshi-frontend.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: OAUTH_STATE_SECRET
+        generateValue: true
+      - key: CUSTOMER_SERVICE_WEBHOOK_SECRET
+        generateValue: true
+      - key: COOKIE_AUTO_INTERNAL_TOKEN
+        generateValue: true
+      - key: COOKIE_AUTO_WEBHOOK_SECRET
+        generateValue: true
+      - key: COOKIE_AUTO_HOSTPORT
+        fromService:
+          type: pserv
+          name: shunshi-cookie-auto
+          property: hostport
+      - key: BOOTSTRAP_SUPER_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_SUPER_ADMIN_PASSWORD
+        sync: false
+      - key: OSS_ACCESS_KEY_ID
+        sync: false
+      - key: OSS_ACCESS_KEY_SECRET
+        sync: false
+      - key: OSS_BUCKET
+        sync: false
+      - key: OSS_REGION
+        sync: false
+      - key: OSS_ENDPOINT
+        sync: false
+      - key: XHS_MCP_URL
+        value: http://xhs-mcp:18060
+      # 2026-08-22：XHS MCP 服务未纳入本 Blueprint（镜像依赖外部供给）。
+      # 上线小红书发布前需：1) 部署 xhs-mcp 服务并改指其地址；2) 或配置
+      # XHS_RPA_QUEUE_URL 走 RPA 降级通道。当前值仅为容器名占位。
+
+  - type: pserv
+    name: shunshi-cookie-auto
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./backend/python-services/cookie-auto/Dockerfile
+    dockerContext: ./backend/python-services/cookie-auto
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shunshi-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shunshi-redis
+          property: connectionString
+      - key: MAIN_PROJECT_HOSTPORT
+        fromService:
+          type: web
+          name: shunshi-backend
+          property: hostport
+      - key: COOKIE_AUTO_INTERNAL_TOKEN
+        fromService:
+          type: web
+          name: shunshi-backend
+          envVarKey: COOKIE_AUTO_INTERNAL_TOKEN
+      - key: COOKIE_AUTO_WEBHOOK_SECRET
+        fromService:
+          type: web
+          name: shunshi-backend
+          envVarKey: COOKIE_AUTO_WEBHOOK_SECRET
+      - key: CHROMIUM_MAX_INSTANCES
+        value: 1
+      - key: CHROMIUM_IDLE_TIMEOUT_SEC
+        value: 60
+
+  - type: web
+    name: shunshi-frontend
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: API_BASE_URL
+        value: /api
+      - key: BACKEND_UPSTREAM
+        fromService:
+          type: web
+          name: shunshi-backend
+          property: hostport

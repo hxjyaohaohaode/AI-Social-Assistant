@@ -1,0 +1,164 @@
+.outer-container {
+    display: flex;
+    min-height: 100%;
+    flex: 1 1 0%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+@media (min-width: 640px) {
+    .outer-container {
+        aspect-ratio: 4 / 3;
+    }
+}
+
+@media (min-width: 768px) {
+    .outer-container {
+        aspect-ratio: 2 / 1;
+    }
+}
+
+.step-circle-container {
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+    max-width: 28rem;
+    border-radius: 2rem;
+    background: #FAF9F7;
+    box-shadow:
+        0 20px 25px -5px rgba(26, 26, 30, 0.06),
+        0 10px 10px -5px rgba(26, 26, 30, 0.02);
+}
+
+.step-indicator-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 2rem;
+}
+
+.step-content-default {
+    position: relative;
+    overflow: hidden;
+}
+
+.step-default {
+    padding-left: 2rem;
+    padding-right: 2rem;
+}
+
+.footer-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+    padding-bottom: 2rem;
+}
+
+.footer-nav {
+    margin-top: 2.5rem;
+    display: flex;
+}
+
+.footer-nav.spread {
+    justify-content: space-between;
+}
+
+.footer-nav.end {
+    justify-content: flex-end;
+}
+
+.back-button {
+    transition: all 350ms var(--spring-light, cubic-bezier(0.22, 1, 0.36, 1));
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    color: #8E8D89;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+}
+
+.back-button:hover {
+    color: #1A1A1E;
+}
+
+.back-button.inactive {
+    pointer-events: none;
+    opacity: 0.5;
+    color: #8E8D89;
+}
+
+.next-button {
+    transition: all 350ms var(--spring-medium, cubic-bezier(0.22, 1, 0.36, 1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: #4A6FA5;
+    color: #FAF9F7;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    padding: 0.5rem 1.25rem;
+    cursor: pointer;
+    border: none;
+}
+
+.next-button:hover {
+    background-color: #3D5A8A;
+}
+
+.next-button:active {
+    background-color: #2E4670;
+    transform: scale(0.98);
+}
+
+.step-indicator {
+    position: relative;
+    cursor: pointer;
+    outline: none;
+}
+
+.step-indicator-inner {
+    display: flex;
+    height: 2rem;
+    width: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.active-dot {
+    height: 0.75rem;
+    width: 0.75rem;
+    border-radius: 9999px;
+    background-color: #FAF9F7;
+}
+
+.step-number {
+    font-size: 0.875rem;
+}
+
+.step-connector {
+    position: relative;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    height: 0.125rem;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background-color: #D1D0CC;
+}
+
+.step-connector-inner {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+}
+
+.check-icon {
+    height: 1rem;
+    width: 1rem;
+    color: #FAF9F7;
+}

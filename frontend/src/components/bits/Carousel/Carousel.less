@@ -1,0 +1,146 @@
+// Carousel 样式（bits 版）：浅色宪法——近白微渐变卡面、透明边框、主色指示器。
+
+.bits-carousel {
+  --bits-outer-r: 24px;
+  --bits-p-distance: 12px;
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: var(--bits-outer-r);
+  border: 1px solid rgba(26, 26, 30, 0.1);
+  background: linear-gradient(160deg, #fbfaf8 0%, #f5f3ef 100%);
+}
+
+.bits-carousel.round {
+  border: 1px solid rgba(26, 26, 30, 0.1);
+}
+
+.bits-carousel__track {
+  display: flex;
+}
+
+.bits-carousel__item {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow: hidden;
+  cursor: grab;
+  border-radius: calc(var(--bits-outer-r) - var(--bits-p-distance));
+  border: 1px solid rgba(26, 26, 30, 0.08);
+  /* 微渐变：色相跨度 <15°，模拟环境光 */
+  background: linear-gradient(160deg, #fbfaf8 0%, #f1f0ec 100%);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(26, 26, 30, 0.04));
+  will-change: transform;
+}
+
+.bits-carousel__item:active {
+  cursor: grabbing;
+}
+
+.bits-carousel__item.round {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  bottom: 0.1em;
+}
+
+.bits-carousel__item-header {
+  margin-bottom: 16px;
+  padding: 20px;
+}
+
+.bits-carousel__item-header.round {
+  padding: 0;
+  margin: 0;
+}
+
+.bits-carousel__icon-container {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(166, 200, 255, 0.28);
+}
+
+.bits-carousel__icon {
+  color: var(--primary-color, #4a6fa5);
+}
+
+.bits-carousel__item-content {
+  padding: 20px;
+}
+
+.bits-carousel__item-title {
+  margin-bottom: 4px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-color, #1a1a1e);
+}
+
+.bits-carousel__item-description {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary, #6b6a66);
+}
+
+.bits-carousel__indicators-container {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.bits-carousel__indicators-container.round {
+  position: absolute;
+  z-index: 2;
+  bottom: 3em;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bits-carousel__indicators {
+  margin-top: 16px;
+  display: flex;
+  width: 150px;
+  justify-content: space-between;
+  padding: 0 32px;
+}
+
+.bits-carousel__indicator {
+  height: 8px;
+  width: 8px;
+  border: none;
+  padding: 0;
+  appearance: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color var(--dur-micro, 150ms) var(--spring-medium);
+}
+
+.bits-carousel__indicator.active {
+  background-color: var(--primary-color, #4a6fa5);
+}
+
+.bits-carousel__indicator.inactive {
+  background-color: rgba(26, 26, 30, 0.16);
+}
+
+.bits-carousel__indicator:focus-visible {
+  outline: 2px solid rgba(166, 200, 255, 0.8);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-carousel__indicator {
+    transition: none;
+  }
+
+  .bits-carousel__item {
+    will-change: auto;
+  }
+}

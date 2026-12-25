@@ -1,0 +1,49 @@
+/*
+ * FallingText 样式
+ *
+ * 浅色主题适配说明：
+ * - 高亮色由原始 cyan（纯硬色）改为柔和青绿 #4FB3A9（经灰度调和）。
+ * - 物理画布背景默认透明，与浅色背景自然融合。
+ * - 文字色继承上下文，避免引入纯黑/纯白。
+ */
+
+.falling-text-container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  text-align: center;
+  padding-top: 2em;
+}
+
+.falling-text-target {
+  display: inline-block;
+}
+
+.word {
+  display: inline-block;
+  margin: 0 2px;
+  user-select: none;
+}
+
+.highlighted {
+  /* 浅色主题：柔和青绿，已灰度调和，替代原始 cyan 纯硬色 */
+  color: #4fb3a9;
+  font-weight: bold;
+}
+
+.falling-text-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+}
+
+/* 可访问性：尊重减少动态效果偏好。物理动画由 matter-js 驱动，
+   消费方可通过 trigger='click'/'hover' 改为手动触发以降级。 */
+@media (prefers-reduced-motion: reduce) {
+  .falling-text-container {
+    cursor: default;
+  }
+}

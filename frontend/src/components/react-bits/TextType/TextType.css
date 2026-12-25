@@ -1,0 +1,38 @@
+/*
+ * TextType 样式
+ *
+ * 浅色主题适配说明：
+ * - 原始样式不含硬色，保持中性。
+ * - 光标颜色默认继承文字色，消费方可通过 cursorClassName 自定义。
+ */
+
+.text-type {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.text-type__content {
+  /* 颜色由 inline style 控制，支持逐句颜色 */
+}
+
+.text-type__cursor {
+  margin-left: 0.25rem;
+  display: inline-block;
+  opacity: 1;
+  /* 浅色主题下光标使用次文字色，避免纯黑 */
+  color: inherit;
+}
+
+.text-type__cursor--hidden {
+  display: none;
+}
+
+/* 可访问性：尊重减少动态效果偏好。
+   光标闪烁由 gsap 驱动；reduce motion 时 JS 端会跳过 tween，
+   此处再以 !important 兜底确保光标保持可见且无任何过渡。 */
+@media (prefers-reduced-motion: reduce) {
+  .text-type__cursor {
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}
