@@ -16,7 +16,7 @@
  * 已知豁免（Swagger 文档排除项，非路由缺失）：
  *   - POST /api/internal/cookie-bridge/webhook（Python 桥内部回调，存在于源码但不在 openapi 文档）
  *
- * 信息时效：截至 2026-08-22，基线 backendOps=488 / frontendCalls=355（axios 350 + fetch/sendBeacon 5）
+ * 当前基线 backendOps=490 / frontendCalls=355（axios 350 + fetch/sendBeacon 5）
  */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -141,7 +141,8 @@ function collectFrontendCalls(): Call[] {
 }
 
 // ---------- 断言基线 ----------
-const BACKEND_OPS_BASELINE = 488;
+// 两类私有素材各增加一个只读下载接口。文件 URL 来自素材记录，不增加静态调用点。
+const BACKEND_OPS_BASELINE = 490;
 // 357 → 354（全局缺陷清剿任务 2 死代码删除，2026-08-15）：
 // 删除 workbench 页面目录（-1 调用）、ai-studio/copywriting 页面及配套组件（-1 调用）、
 // settings/team 页面（-1 调用）共减少 3 处前端 API 调用点；后端路由基线不变（488）。
@@ -187,6 +188,8 @@ describe('前后端 API 契约对齐门禁', () => {
   });
 
   it('基线计数：路由/调用数量漂移需显式更新本快照并确认契约影响', () => {
+    expect(backendKeys.has('get asset-files/library')).toBe(true);
+    expect(backendKeys.has('get asset-files/fixed')).toBe(true);
     expect(backendRoutes.length).toBe(BACKEND_OPS_BASELINE);
     expect(calls.length).toBe(FRONTEND_CALLS_BASELINE);
   });
