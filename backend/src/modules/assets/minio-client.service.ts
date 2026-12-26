@@ -58,7 +58,19 @@ export class MinioClientService implements OnModuleInit {
     }
   }
 
+  get proxyDownloads(): boolean {
+    return this.configService.get<string>('MINIO_PROXY_DOWNLOADS') === 'true';
+  }
+
+  openStream(objectName: string) {
+    return this.client.getObject(this.bucketName, objectName);
+  }
+
   getUrl(objectName: string): string {
+    if (this.proxyDownloads) {
+      const library = objectName.startsWith('fixed-assets/') ? 'fixed' : 'library';
+      return `/api/asset-files/${library}?key=${encodeURIComponent(objectName)}`;
+    }
     const config = this.getMinioConfig();
     const protocol = config.useSSL ? 'https' : 'http';
     return `${protocol}://${config.endPoint}:${config.port}/${this.bucketName}/${objectName}`;

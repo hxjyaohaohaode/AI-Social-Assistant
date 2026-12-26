@@ -1,3 +1,4 @@
+import { LLMRouterService } from '../../ai/services/llm-router.service';
 import { WorkflowOrchestratorService } from './workflow-orchestrator.service';
 import { InMemoryExecutionRepo, InMemoryRedis } from './execution-state.repository-mock';
 import type { WorkflowExecutionEntity } from '../entities/workflow-execution.entity';
@@ -111,6 +112,58 @@ function buildService(): {
     return { service, repo, redis };
 }
 
+describe('工作流模型路由', () => {
+    const original = process.env.SPRITE_WORKFLOW_USE_LLM;
+    beforeEach(() => {
+        process.env.SPRITE_WORKFLOW_USE_LLM = 'true';
+        jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        if (original === undefined) delete process.env.SPRITE_WORKFLOW_USE_LLM;
+        else process.env.SPRITE_WORKFLOW_USE_LLM = original;
+    });
+
+    function withRouter(chat: jest.Mock) {
+        const repo = new InMemoryExecutionRepo<WorkflowExecutionEntity>();
+        const service = new WorkflowOrchestratorService(
+            repo.asRepository(), null, undefined, { chat } as unknown as LLMRouterService,
+        );
+        jest.spyOn(service as unknown as { sleep(ms: number): Promise<void> }, 'sleep')
+            .mockResolvedValue(undefined);
+        return service;
+    }
+
+    it('Nest 可识别真实路由依赖，模型输出向后继节点传递', async () => {
+        expect(Reflect.getMetadata('design:paramtypes', WorkflowOrchestratorService)[3])
+            .toBe(LLMRouterService);
+        const chat = jest.fn()
+            .mockResolvedValueOnce({ model: 'first', content: '{"result":"测试结果"}' })
+            .mockResolvedValueOnce({ model: 'second', content: '{"final":"已完成"}' });
+        const result = await withRouter(chat).executeWorkflow(buildTwoNodeGraph(), '任务', OWNER_ID);
+        expect(chat.mock.calls[1][0]).toContain('测试结果');
+        expect(result.results['n-b'].output).toMatchObject({
+            final: '已完成', simulated: false, _generatedBy: 'llm:second',
+        });
+    });
+
+    it.each(['无结果', '{无效 JSON}'])('无法解析模型响应 %s 时明确标记模拟回退', async (content) => {
+        const chat = jest.fn().mockResolvedValue({ model: 'test', content });
+        const result = await withRouter(chat).executeWorkflow(buildSingleNodeGraph(), '任务', OWNER_ID);
+        expect(result.results['node-1'].output).toMatchObject({
+            simulated: true, _llmFallback: expect.any(String),
+        });
+    });
+
+    it('关闭模型开关时不发请求', async () => {
+        process.env.SPRITE_WORKFLOW_USE_LLM = 'false';
+        const chat = jest.fn();
+        const result = await withRouter(chat).executeWorkflow(buildSingleNodeGraph(), '任务', OWNER_ID);
+        expect(chat).not.toHaveBeenCalled();
+        expect(result.sharedState.simulated).toBe(true);
+    });
+});
+
 describe('WorkflowOrchestratorService 分支覆盖补缺（Task 6.1.1）', () => {
     it('decomposeTask：模板注册表缺失 → 单步兜底分解（reasoning 标注兜底）', async () => {
         const { service } = buildService();
@@ -163,10 +216,59 @@ describe('WorkflowOrchestratorService 分支覆盖补缺（Task 6.1.1）', () =>
         const execution = await service.executeWorkflow(graph, '任务', OWNER_ID);
         expect(execution.status).toBe('failed');
         expect(execution.errorMessage).toContain('执行失败');
-        // 刻画当前实现：!success 分支仅置执行级 failed，节点状态停留在 running
-        // （循环被进入且耗尽的路径才会写节点级 failed，见 executeNodeWithRetry 484-490）
-        expect(execution.nodeStatuses['node-1']).toBe('running');
+        expect(execution.nodeStatuses['node-1']).toBe('failed');
+        expect(execution.results['node-1'].status).toBe('failed');
     });
+
+    it('超过总步数时保留已完成的节点，停止后续执行并落库', async () => {
+        const { service, repo } = buildService();
+        const graph = buildSingleNodeGraph();
+        graph.nodes = Array.from({ length: 101 }, (_, i) => ({
+            ...graph.nodes[0],
+            id: 'n' + i,
+            nextNodeIds: i < 100 ? ['n' + (i + 1)] : [],
+        }));
+        graph.startNodeId = 'n0';
+        graph.endNodeId = 'n100';
+        const result = await service.executeWorkflow(graph, '长链', OWNER_ID);
+        expect(result.status).toBe('failed');
+        expect(result.nodeStatuses.n99).toBe('completed');
+        expect(result.nodeStatuses.n100).toBe('pending');
+        expect(repo.rows[0].errorMessage).toContain('最大步数');
+    });
+
+    it('超时后返回的结果不能覆盖已持久化的失败状态', async () => {
+        jest.useFakeTimers();
+        try {
+            const { service, repo } = buildService();
+            let finish!: (value: Record<string, unknown>) => void;
+            const slow = new Promise<Record<string, unknown>>((resolve) => { finish = resolve; });
+            jest.mocked(service['simulateNodeExecution']).mockReturnValueOnce(slow);
+            const pending = service.executeWorkflow(buildSingleNodeGraph(), '慢任务', OWNER_ID);
+            await jest.advanceTimersByTimeAsync(30_001);
+            const result = await pending;
+            finish({ result: 'late' });
+            await jest.advanceTimersByTimeAsync(1);
+            expect(result.status).toBe('failed');
+            expect(result.nodeStatuses['node-1']).toBe('failed');
+            expect(result.sharedState).not.toHaveProperty('result');
+            expect(repo.rows[0].nodeResults['node-1'].status).toBe('failed');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it.each(['simplify', 'switch_model', 'skip'] as const)(
+        '历史节点缺少结果时 %s 回退从零次重试开始',
+        async (strategy) => {
+            const { service, repo } = buildService();
+            const result = await service.executeWorkflow(buildSingleNodeGraph(), '任务', OWNER_ID);
+            delete repo.rows[0].nodeResults['node-1'];
+            const restored = await service.fallbackNode(result.id, 'node-1', strategy, OWNER_ID);
+            expect(restored.results['node-1'].retries).toBe(0);
+            expect(restored.nodeStatuses['node-1']).toBe(strategy === 'skip' ? 'skipped' : 'completed');
+        },
+    );
 
     it('onModuleInit：恢复扫描 DB 故障 → catch 记录错误且不阻断启动', async () => {
         const { service, repo } = buildService();

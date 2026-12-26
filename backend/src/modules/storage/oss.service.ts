@@ -19,7 +19,7 @@
  */
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import OSS from 'ali-oss';
+import OSS = require('ali-oss');
 
 /** 缩略图与原图 URL 拼接所需的基础路径 */
 interface OssConfig {

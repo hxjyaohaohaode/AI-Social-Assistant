@@ -5,7 +5,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import helmet from 'helmet';
-import compression from 'compression';
+import compression = require('compression');
 import { AppModule } from './app.module';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
@@ -228,4 +228,8 @@ async function bootstrap() {
   }
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  const cause = error instanceof Error ? error : new Error(String(error));
+  new Logger('Bootstrap').error(`启动失败: ${cause.message}`, cause.stack);
+  process.exit(1);
+});

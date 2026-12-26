@@ -160,13 +160,9 @@ async def lifespan(app: FastAPI):
             await _s.execute(_text(
                 'ALTER TABLE cookie_publish_records ADD COLUMN IF NOT EXISTS cookie_id TEXT'
             ))
-            # calibrate_worker._write_snapshot 的快照表（此前整体缺失）。
-            # record_id 必须与 cookie_publish_records.id 同型（uuid）——2026-08-26
-            # 首版误建 varchar 导致 ds.record_id = pr.id 类型失配。快照数据可由
-            # 校准流程再生成，此处以"删重建"保证幂等与类型正确。
-            await _s.execute(_text('DROP TABLE IF EXISTS cookie_data_snapshots'))
+            # 启动与重启均保留校准历史。旧版 varchar 外键在原表内转为 UUID。
             await _s.execute(_text(
-                'CREATE TABLE cookie_data_snapshots ('
+                'CREATE TABLE IF NOT EXISTS cookie_data_snapshots ('
                 ' id UUID PRIMARY KEY,'
                 ' record_id UUID NOT NULL,'
                 ' source VARCHAR NOT NULL DEFAULT \'cookie\','
@@ -179,6 +175,20 @@ async def lifespan(app: FastAPI):
                 ' avg_watch_duration DOUBLE PRECISION,'
                 ' raw_data TEXT, created_at TIMESTAMPTZ DEFAULT now())'
             ))
+            await _s.execute(_text("""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM pg_attribute
+                        WHERE attrelid = 'cookie_data_snapshots'::regclass
+                          AND attname = 'record_id' AND NOT attisdropped
+                          AND atttypid IN ('varchar'::regtype, 'text'::regtype)
+                    ) THEN
+                        ALTER TABLE cookie_data_snapshots
+                        ALTER COLUMN record_id TYPE uuid USING record_id::uuid;
+                    END IF;
+                END $$;
+            """))
             await _s.execute(_text(
                 'CREATE INDEX IF NOT EXISTS idx_cds_record_source_time'
                 ' ON cookie_data_snapshots (record_id, source, snapshot_at DESC)'

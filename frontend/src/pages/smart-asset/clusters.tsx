@@ -37,7 +37,7 @@ import {
     type SmartAsset,
 } from '@/services/smart-asset';
 import { extractErr } from './utils';
-import { parseListLike, parsePageItems, safeArray } from '@/utils/schema-guard';
+import { parseListLike, parsePageItems } from '@/utils/schema-guard';
 import { CLUSTER_TYPE_OPTIONS } from './constants';
 import ClusterCard from './components/ClusterCard';
 import ClusterDetailDrawer from './components/ClusterDetailDrawer';

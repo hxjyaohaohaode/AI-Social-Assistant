@@ -1,0 +1,12 @@
+**/__pycache__
+.venv
+.pytest_cache
+.coverage
+.env*
+logs
+data
+certs
+*.log
+libs/sau/logs
+libs/sau/cookies
+libs/sau/verify_code.txt

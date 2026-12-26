@@ -24,10 +24,6 @@ export interface AutoChartProps extends EChartsReactProps {
   resizeDebounceMs?: number;
 }
 
-type ReactEChartsHandle = {
-  getEchartsInstance: () => { resize: () => void; getDom: () => HTMLDivElement } | null;
-} | null;
-
 const AutoChart = React.forwardRef<ReactECharts, AutoChartProps>(
   function AutoChart({ resizeDebounceMs = 120, echarts, ...rest }, forwardedRef) {
     const chartRef = useRef<ReactECharts | null>(null);

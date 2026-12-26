@@ -62,6 +62,7 @@ export class AssetsController {
   @RequirePermissions('operation:create_content')
   @ApiOperation({ summary: '上传资产' })
   @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 500 * 1024 * 1024 } }))
   async upload(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: { id: string },
@@ -193,7 +194,7 @@ export class AssetsController {
   @RequirePermissions('operation:create_content')
   @ApiOperation({ summary: '上传新版本（Task 15 SubTask 15.2）' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 500 * 1024 * 1024 } }))
   async uploadVersion(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,

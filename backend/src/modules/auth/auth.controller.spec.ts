@@ -143,9 +143,9 @@ describe('AuthController (H-01 cookie 生命周期对齐 + 零 token 响应体)'
     const accessCookieCall = res.cookie.mock.calls.find(([name]: string[]) => name === 'access_token');
     expect(accessCookieCall?.[2]).toMatchObject({ maxAge: 15 * 60 * 1000, path: '/', httpOnly: true });
 
-    // refresh cookie：维持 7d（604800000ms）且 Path=/auth
+    // refresh cookie：维持 7d（604800000ms）且 Path=/api/auth
     const refreshCookieCall = res.cookie.mock.calls.find(([name]: string[]) => name === 'refresh_token');
-    expect(refreshCookieCall?.[2]).toMatchObject({ maxAge: 7 * 24 * 60 * 60 * 1000, path: '/auth', httpOnly: true });
+    expect(refreshCookieCall?.[2]).toMatchObject({ maxAge: 7 * 24 * 60 * 60 * 1000, path: '/api/auth', httpOnly: true });
   });
 
   it('login: 自定义 JWT_EXPIRATION=20m 时 cookie maxAge 同步漂移（同源可配置）', async () => {
@@ -199,7 +199,7 @@ describe('AuthController (H-01 cookie 生命周期对齐 + 零 token 响应体)'
     expect(res.cookie).toHaveBeenCalledWith(
       'refresh_token',
       MOCK_REFRESH_TOKEN,
-      expect.objectContaining({ maxAge: 7 * 24 * 60 * 60 * 1000, path: '/auth' }),
+      expect.objectContaining({ maxAge: 7 * 24 * 60 * 60 * 1000, path: '/api/auth' }),
     );
 
     // 旧 refresh token jti 已被原子抢占（Task 5.1 后轮换走 revokeIfFirst SET NX，不受响应体瘦身影响）
@@ -240,7 +240,7 @@ describe('AuthController (H-01 cookie 生命周期对齐 + 零 token 响应体)'
 
     expectBodyHasNoToken(body);
     expect(res.clearCookie).toHaveBeenCalledWith('access_token', expect.objectContaining({ path: '/' }));
-    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', expect.objectContaining({ path: '/auth' }));
+    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', expect.objectContaining({ path: '/api/auth' }));
   });
 });
 

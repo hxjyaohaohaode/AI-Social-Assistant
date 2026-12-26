@@ -108,6 +108,13 @@ export async function secretsBootstrap(): Promise<void> {
   // P1-06: Fail-Closed 密钥校验优先于凭据文件扫描
   // 设计意图：密钥缺失/不足是比凭据文件遗留更严重的失败，应最先失败以阻止启动
   validateJwtSecret();
+  const refreshSecret = process.env.JWT_REFRESH_SECRET;
+  if (!refreshSecret || refreshSecret.trim().length < 32) {
+    throw new Error('JWT_REFRESH_SECRET must be set and >=32 bytes');
+  }
+  if (refreshSecret === process.env.JWT_SECRET) {
+    throw new Error('JWT_REFRESH_SECRET must be different from JWT_SECRET');
+  }
   validateEncryptionKey();
 
   // P2-02: 凭据文件扫描(检测仓库中遗留的 token.txt / *.jwt / *.key 等)

@@ -48,7 +48,7 @@ export class SpawnRunnerService {
   constructor(private readonly configService: ConfigService) {
     this.pythonPath = this.configService.get<string>('COOKIE_AUTO_PYTHON_PATH', 'python');
     // CLI 脚本目录：backend/python-services/cookie-auto/cli/
-    const cliDefaultPath = path.resolve(process.cwd(), '..', 'python-services', 'cookie-auto', 'cli');
+    const cliDefaultPath = path.resolve(__dirname, '../../../../python-services/cookie-auto/cli');
     this.cliBasePath = this.configService.get<string>('COOKIE_AUTO_CLI_PATH', cliDefaultPath);
     this.internalToken = this.configService.get<string>('COOKIE_AUTO_INTERNAL_TOKEN');
 

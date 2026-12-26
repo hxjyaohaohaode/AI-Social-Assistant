@@ -1,6 +1,8 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import HeaderBar from './components/HeaderBar';
+import MobileDrawer from './components/MobileDrawer';
+import MobileTabBar from '@/components/MobileTabBar';
 import Sidebar from './components/sidebar';
 import PageTransition from '@/components/PageTransition';
 import useKeyboardShortcuts from '@/hooks/useKeyboardShortcuts';
@@ -221,6 +223,7 @@ const BasicLayout: React.FC = () => {
       <div className="layout-shell__main">
         {/* 顶部 — 极简，无边框，右对齐 */}
         <header className="layout-shell__header">
+          <MobileDrawer />
           <HeaderBar />
         </header>
 
@@ -238,6 +241,8 @@ const BasicLayout: React.FC = () => {
           <span>&copy;2026</span>
         </footer>
       </div>
+
+      <MobileTabBar />
 
       {/* 引导层 — 必须在 Router 上下文内，因内部使用了 useNavigate */}
       {/* 任务2.1：OnboardingGuide 懒加载，fallback 为 null（不阻塞用户） */}

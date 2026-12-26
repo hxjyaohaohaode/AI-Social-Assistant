@@ -64,7 +64,9 @@ describe('api.ts 401 拦截器：单飞刷新 + 原请求重放（端到端）',
       if (url.endsWith('/auth/refresh')) {
         refreshCalls += 1;
         // 延迟确保 5 个业务请求的 401 都在刷新完成前进入拦截器（共享同一 inflight）
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 30);
+        });
         return okResponse(config);
       }
       const replayed = Boolean((config as unknown as ReplayedFlag).__authReplayed);

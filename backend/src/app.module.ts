@@ -286,6 +286,6 @@ export class AppModule implements NestModule {
    *   - 仅注册一次，避免与全局异常过滤器重复响应
    */
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(ErrorFallbackMiddleware).forRoutes('*');
+    consumer.apply(ErrorFallbackMiddleware).forRoutes('{*path}');
   }
 }

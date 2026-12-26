@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.env*
+*.tsbuildinfo
+*.log
+logs
+data
+temp
+python-services

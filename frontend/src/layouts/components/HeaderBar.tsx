@@ -205,7 +205,7 @@ const HeaderBar: React.FC = () => {
           handleSearch(val);
         }}
         onSelect={handleSelect}
-        style={{ width: 260 }}
+        style={{ width: 'clamp(96px, calc(100vw - 230px), 260px)' }}
         notFoundContent="未找到相关结果"
       >
         <Input
@@ -239,7 +239,7 @@ const HeaderBar: React.FC = () => {
       <Dropdown menu={{ items: dropdownItems }} placement="bottomRight">
         <Space style={{ cursor: 'pointer' }}>
           <Avatar size="small" icon={React.createElement(UserOutlined)} src={user?.avatar} />
-          <span>{user?.username || '用户'}</span>
+          <span className="layout-shell__username">{user?.username || '用户'}</span>
         </Space>
       </Dropdown>
     </Space>

@@ -4,6 +4,9 @@
   "private": true,
   "description": "顺势而为AI矩阵 - 智能体平台 (CI 聚合入口)",
   "scripts": {
+    "local:up": "node scripts/local.mjs up",
+    "local:status": "node scripts/local.mjs status",
+    "local:down": "node scripts/local.mjs down",
     "test:ci": "npm run test:ci:backend && npm run test:ci:frontend && npm run test:ci:python",
     "test:ci:backend": "cd backend && npm test && npm run audit:high && npm run contract:scan",
     "test:ci:frontend": "cd frontend && npm run test && npx tsc --noEmit && npm run lint",

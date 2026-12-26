@@ -14,17 +14,17 @@ import { Public } from '../../common/decorators/public.decorator';
 import { RequirePermissions } from './decorators/permissions.decorator';
 
 /**
- * P1-08 [BREAKING]: refresh_token cookie 的 Path 限定为 '/auth'。
+ * P1-08 [BREAKING]: refresh_token cookie 的 Path 限定为 '/api/auth'。
  *
  * 设计意图:
  *   - access_token cookie: Path=/,所有 API 请求均携带
- *   - refresh_token cookie: Path=/auth,仅 /auth/refresh 与 /auth/logout 端点携带
+ *   - refresh_token cookie: Path=/api/auth,仅在 /api/auth 下发送
  *   - 限制 Path 可减少 refresh_token 在其他请求中的暴露面(即使是 httpOnly)
  *
  * 来源: spec harden-all-audit-findings P1-08 "Requirement: httpOnly Cookie 认证"
  *       OWASP Cookie Security Cheat Sheet — "Path" 章节
  */
-const REFRESH_TOKEN_COOKIE_PATH = '/auth';
+const REFRESH_TOKEN_COOKIE_PATH = '/api/auth';
 
 /**
  * P1-08: 从请求 cookie 中提取 refresh_token。
@@ -71,7 +71,7 @@ export class AuthController {
    *
    * 安全策略:
    *   1. access_token cookie: httpOnly + Secure + SameSite=Lax + Path=/ + Max-Age=与 JWT exp 同源(默认 15m)
-   *   2. refresh_token cookie: httpOnly + Secure + SameSite=Lax + Path=/auth + Max-Age=7d(与 JWT_REFRESH_EXPIRATION 同源)
+   *   2. refresh_token cookie: httpOnly + Secure + SameSite=Lax + Path=/api/auth + Max-Age=7d(与 JWT_REFRESH_EXPIRATION 同源)
    *   3. 响应体仅含用户基本信息(user),不含 token 字符串(前端无法读取 httpOnly cookie)
    *   4. 开发环境(HTTP)Secure=false,生产环境(HTTPS)Secure=true
    *
@@ -98,7 +98,7 @@ export class AuthController {
       sameSite: 'lax',
       // H-01: 与 refresh JWT exp 同源派生(默认 7d)
       maxAge: this.authService.getRefreshTokenExpirationMs(),
-      // P1-08: refresh_token 限定 Path=/auth,减少其他请求中的暴露面
+      // P1-08: refresh_token 限定 Path=/api/auth,减少其他请求中的暴露面
       path: REFRESH_TOKEN_COOKIE_PATH,
     });
     // P1-08: 响应体仅含用户信息,不含 token 字符串(防止 XSS 窃取)
@@ -147,7 +147,7 @@ export class AuthController {
       sameSite: 'lax',
       // H-01: 与 refresh JWT exp 同源派生(默认 7d)
       maxAge: this.authService.getRefreshTokenExpirationMs(),
-      // P1-08: refresh_token 限定 Path=/auth
+      // P1-08: refresh_token 限定 Path=/api/auth
       path: REFRESH_TOKEN_COOKIE_PATH,
     });
     // H-01 [BREAKING]: 响应体不再返回 access/refresh token 字符串。
@@ -161,7 +161,7 @@ export class AuthController {
    *
    * 安全策略:
    *   1. 从 cookie 提取 refresh_token,调用 revokeRefreshToken 加入 Redis 黑名单
-   *   2. Set-Cookie 清除 access_token(Path=/)与 refresh_token(Path=/auth)
+   *   2. Set-Cookie 清除 access_token(Path=/)与 refresh_token(Path=/api/auth)
    *   3. clearCookie 的 path 必须与设置时一致,否则浏览器不会清除
    *   4. 即使 revoke 失败也必须清除 cookie(登出主要靠清 cookie)
    *
@@ -181,7 +181,7 @@ export class AuthController {
     if (refreshToken) {
       await this.authService.revokeRefreshToken(refreshToken);
     }
-    // P1-08: 清除 cookie,path 必须与设置时一致(access=/, refresh=/auth)
+    // P1-08: 清除 cookie,path 必须与设置时一致(access=/, refresh=/api/auth)
     res.clearCookie('access_token', { path: '/', secure: this.cookieSecure, sameSite: 'lax' });
     res.clearCookie('refresh_token', { path: REFRESH_TOKEN_COOKIE_PATH, secure: this.cookieSecure, sameSite: 'lax' });
     return { message: '已退出登录' };

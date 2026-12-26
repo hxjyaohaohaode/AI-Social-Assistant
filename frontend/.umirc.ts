@@ -70,6 +70,11 @@ export default defineConfig({
   initialState: {},
   model: { extraModels: [] },
   npmClient: 'npm',
+  // Umi history 使用的 query-string 仍以 CommonJS 方式调用 ESM 默认导出。
+  alias: {
+    'decode-uri-component$': require.resolve('./scripts/decode-uri-component.cjs'),
+    'decode-uri-component-esm$': require.resolve('decode-uri-component'),
+  },
   // 生产构建的静态资源公共路径（Render Static Site 部署在根路径下，使用 '/'）
   publicPath: isProduction ? '/' : '/',
   // 自定义环境变量注入：Umi 仅自动注入 UMI_APP_* 前缀变量，自定义变量需通过 define 显式声明
@@ -111,6 +116,9 @@ export default defineConfig({
   //   - 来源：https://github.com/umijs/umi/issues/13094 (Umi 4 官方示例)
   //   - 类型签名：node_modules/@umijs/bundler-webpack/compiled/webpack-5-chain/types/index.d.ts:430-434
   chainWebpack(config) {
+    // Umi 的目录别名会绕过 v7 package.exports，导致 react-router/dom 无法解析。
+    config.resolve.alias.delete('react-router');
+    config.resolve.alias.delete('react-router-dom');
     config.optimization.splitChunks({
       chunks: 'all',
       minSize: 30000,

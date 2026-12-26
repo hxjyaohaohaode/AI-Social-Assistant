@@ -1,0 +1,9 @@
+/* @fontsource-variable/roboto-flex 6.0.0, licensed under SIL OFL 1.1. See OFL-Roboto-Flex.txt. */
+@font-face {
+  font-family: 'Roboto Flex';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  src: url('./roboto-flex-latin-full-normal.woff2') format('woff2');
+}

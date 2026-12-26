@@ -58,9 +58,17 @@ export class DropGhostJoinColumns1787400040000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // 幽灵列从未承载业务数据，回滚仅恢复空列结构（FK 不重建——它们本就形同虚设）
+    // 与 InitialSchema 一致地恢复列和外键，支持继续回滚至空库。
     for (const { table, column } of GHOST_COLUMNS) {
       await queryRunner.query(`ALTER TABLE "${table}" ADD COLUMN IF NOT EXISTS "${column}" uuid`);
     }
+    await queryRunner.query(`ALTER TABLE "notifications" ADD CONSTRAINT "FK_692a909ee0fa9383e7859f9b406" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "platform_accounts" ADD CONSTRAINT "FK_e60eea447274396ca5bc6428f15" FOREIGN KEY ("groupId") REFERENCES "account_groups"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "platform_accounts" ADD CONSTRAINT "FK_a688159ef4cd63fdf37e888fa8e" FOREIGN KEY ("creatorId") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "content_versions" ADD CONSTRAINT "FK_5ae2351d1653cc9e0daf0ca84ee" FOREIGN KEY ("contentId") REFERENCES "contents"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "content_versions" ADD CONSTRAINT "FK_17a688efccbd4cd3e3189c8fbd4" FOREIGN KEY ("creatorId") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "content_reviews" ADD CONSTRAINT "FK_005f821e28709a30b1cccc5ae4d" FOREIGN KEY ("contentId") REFERENCES "contents"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "content_reviews" ADD CONSTRAINT "FK_0c9e00dc36db8d1b752009359d7" FOREIGN KEY ("reviewerId") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "collected_contents" ADD CONSTRAINT "FK_5f5b736b62b62962a6d292e45da" FOREIGN KEY ("taskId") REFERENCES "collection_tasks"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
   }
 }

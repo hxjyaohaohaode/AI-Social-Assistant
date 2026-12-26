@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { App, Button, Input, Form, List, Tag, Tooltip, Popconfirm, Modal, Alert } from 'antd';
+import { App, Button, Input, Form, List, Tag, Popconfirm, Modal, Alert } from 'antd';
 import {
     PlusOutlined,
     DeleteOutlined,

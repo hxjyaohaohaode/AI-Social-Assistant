@@ -1,7 +1,7 @@
 # 前端 Dockerfile（多阶段构建：编译 + Nginx 服务）
 #
 # 设计意图：
-#   1. Stage 1 (builder)：使用 Node 18 alpine 编译 Umi Max 前端
+#   1. Stage 1 (builder)：使用 Node 22 alpine 编译 Umi Max 前端
 #   2. Stage 2 (runner)：使用 nginx alpine 服务静态资源
 #   3. 最终镜像体积 < 50MB，启动时间 < 2 秒
 #
@@ -10,7 +10,7 @@
 # 运行命令：docker run -p 8000:80 shunshi-frontend
 
 # ───────── Stage 1: Builder ─────────
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 # 设置工作目录
 WORKDIR /app
@@ -22,7 +22,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 
 # 安装依赖（使用 npm ci 保证可重现构建）
-RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 
 # 复制源代码
 COPY . .

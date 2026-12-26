@@ -6,7 +6,7 @@
  *   - 全局前缀 /api（main.ts:167）；响应统一包装 { code, message, data }
  *   - POST /api/auth/login 请求体 { username, password }（LoginDto；bootstrap 超管
  *     username = email '@' 前缀，super-admin.bootstrap.ts:86）
- *   - 登录 200 + Set-Cookie access_token(Path=/)/refresh_token(Path=/auth)，
+ *   - 登录 200 + Set-Cookie access_token(Path=/)/refresh_token(Path=/api/auth)，
  *     响应体仅 { user } 不含 token 字符串（auth.controller.ts:103）
  *   - JWT 从 Bearer 头或 access_token cookie 提取（jwt.strategy.ts:79-82）
  *   - 未认证受保护端点真实 401；受保护样例：/auth/profile、/capabilities
@@ -118,13 +118,17 @@ async function main() {
   } else {
     const setCookies = getSetCookies(stepC.res);
     const accessCookieRaw = setCookies.find((cookie) => cookie.startsWith('access_token='));
+    const refreshCookie = setCookies.find((cookie) => cookie.startsWith('refresh_token='));
+    if (!refreshCookie || !/;\s*Path=\/api\/auth(?:;|$)/i.test(refreshCookie) || !/;\s*HttpOnly/i.test(refreshCookie)) {
+      fail('(c) refresh_token 必须为 HttpOnly 且匹配 /api/auth/refresh 请求路径');
+    }
     // 响应体不得出现 token 字段名（accessToken/access_token/...）或 JWT 头（eyJ）
     const bodyLeaksToken = /access_?token|refresh_?token|eyJ/.test(stepC.body);
 
     if (stepC.res.status !== 200) {
       fail(`(c) 登录期望 200 实际 ${stepC.res.status}; body: ${excerpt(stepC.body)}`);
     } else if (!accessCookieRaw) {
-      fail(`(c) 登录 200 但 Set-Cookie 缺少 access_token; set-cookie: [${setCookies.map(excerpt).join(' | ')}]`);
+      fail('(c) 登录 200 但 Set-Cookie 缺少 access_token');
     } else if (bodyLeaksToken) {
       fail(`(c) 登录 200 但响应体疑似泄露 token 字符串; body: ${excerpt(stepC.body)}`);
     } else {

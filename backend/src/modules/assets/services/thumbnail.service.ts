@@ -18,13 +18,16 @@
  * 信息时效：截至 2026-07-30
  */
 import { Injectable, Logger } from '@nestjs/common';
-import sharp from 'sharp';
-import ffmpeg from 'fluent-ffmpeg';
-import ffmpegStatic from 'ffmpeg-static';
+import type sharpModule from 'sharp';
+import ffmpeg = require('fluent-ffmpeg');
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs/promises';
 import { randomUUID } from 'crypto';
+
+// TypeScript 的默认导出类型与 CommonJS 实际导出不同。
+const sharp: typeof sharpModule = require('sharp');
+const ffmpegStatic: string | null = require('ffmpeg-static');
 
 /** 缩略图尺寸（短边 / 长边均不超过此值，cover 模式裁剪为正方形） */
 const THUMBNAIL_SIZE = 200;

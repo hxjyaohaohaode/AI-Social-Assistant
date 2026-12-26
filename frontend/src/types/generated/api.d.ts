@@ -285,7 +285,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取账号列表 */
+        /** 获取账号列表（非 super_admin 仅本人账号） */
         get: operations["MatrixController_findAllAccounts"];
         put?: never;
         /** 创建平台账号 */
@@ -405,12 +405,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取账号详情 */
+        /** 获取账号详情（仅本人账号） */
         get: operations["MatrixController_findAccountById"];
-        /** 更新账号信息 */
+        /** 更新账号信息（仅本人账号，白名单字段） */
         put: operations["MatrixController_updateAccount"];
         post?: never;
-        /** 删除账号 */
+        /** 删除账号（仅本人账号） */
         delete: operations["MatrixController_removeAccount"];
         options?: never;
         head?: never;
@@ -443,7 +443,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 绑定账号 Cookie（Task 18.1） */
+        /** 绑定账号 Cookie（Task 18.1，仅本人账号） */
         post: operations["MatrixController_bindCookie"];
         delete?: never;
         options?: never;
@@ -460,7 +460,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 通过 OAuth code 绑定账号（Task 18.1） */
+        /** 通过 OAuth code 绑定账号（Task 18.1，仅本人账号） */
         post: operations["MatrixController_bindOAuth"];
         delete?: never;
         options?: never;
@@ -477,7 +477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 解绑账号凭证（Task 18.1） */
+        /** 解绑账号凭证（Task 18.1，仅本人账号） */
         post: operations["MatrixController_unbindAccount"];
         delete?: never;
         options?: never;
@@ -700,7 +700,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** 更新账号Cookie数据 */
+        /** 更新账号Cookie数据（仅本人账号，统一走加密+归属校验链路） */
         put: operations["MatrixController_updateAccountCookie"];
         post?: never;
         delete?: never;
@@ -1046,7 +1046,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取采集任务列表 */
+        /** 获取采集任务列表（仅本人） */
         get: operations["CollectionController_findAllTasks"];
         put?: never;
         /** 创建采集任务 */
@@ -1064,12 +1064,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取采集任务详情 */
+        /** 获取采集任务详情（仅本人） */
         get: operations["CollectionController_findTaskById"];
-        /** 更新采集任务 */
+        /** 更新采集任务（仅本人，白名单字段） */
         put: operations["CollectionController_updateTask"];
         post?: never;
-        /** 删除采集任务 */
+        /** 删除采集任务（仅本人） */
         delete: operations["CollectionController_removeTask"];
         options?: never;
         head?: never;
@@ -1085,7 +1085,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 执行采集任务 */
+        /** 执行采集任务（仅本人） */
         post: operations["CollectionController_executeCollection"];
         delete?: never;
         options?: never;
@@ -1100,7 +1100,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取采集内容列表 */
+        /** 获取采集内容列表（仅本人任务） */
         get: operations["CollectionController_getCollectedContents"];
         put?: never;
         post?: never;
@@ -1134,7 +1134,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取采集内容详情（用于选题/创作引用） */
+        /** 获取采集内容详情（用于选题/创作引用，仅本人任务） */
         get: operations["CollectionController_getResultById"];
         put?: never;
         post?: never;
@@ -1629,6 +1629,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/asset-files/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取素材库文件 */
+        get: operations["AssetFilesController_libraryFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/asset-files/fixed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取固定素材文件 */
+        get: operations["AssetFilesController_fixedFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/recommend": {
         parameters: {
             query?: never;
@@ -1741,7 +1775,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 基于爆款分析生成变体脚本 */
+        /** 基于爆款分析生成变体脚本（仅本人分析记录） */
         post: operations["TopicPlannerController_generateViralVariants"];
         delete?: never;
         options?: never;
@@ -1756,7 +1790,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 查询爆款分析详情 */
+        /** 查询爆款分析详情（仅本人分析记录） */
         get: operations["TopicPlannerController_findViralAnalysis"];
         put?: never;
         post?: never;
@@ -2600,7 +2634,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取用户列表 */
+        /** 获取用户列表（仅 super_admin/admin） */
         get: operations["UsersController_findAll"];
         put?: never;
         /** 创建用户 */
@@ -4028,7 +4062,7 @@ export interface paths {
         /** 分页查询跟进任务列表 */
         get: operations["CustomerFollowupController_listTasks"];
         put?: never;
-        /** 创建跟进任务 */
+        /** 创建跟进任务（未指派时默认 assignedTo=当前用户） */
         post: operations["CustomerFollowupController_createTask"];
         delete?: never;
         options?: never;
@@ -4043,9 +4077,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取跟进任务详情 */
+        /** 获取跟进任务详情（仅本人/被指派人） */
         get: operations["CustomerFollowupController_getTask"];
-        /** 更新跟进任务 */
+        /** 更新跟进任务（仅本人/被指派人） */
         put: operations["CustomerFollowupController_updateTask"];
         post?: never;
         delete?: never;
@@ -4063,7 +4097,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 标记任务完成 */
+        /** 标记任务完成（仅本人/被指派人） */
         post: operations["CustomerFollowupController_completeTask"];
         delete?: never;
         options?: never;
@@ -4080,7 +4114,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 取消跟进任务（终态保护：completed/cancelled 不可取消） */
+        /** 取消跟进任务（终态保护：completed/cancelled 不可取消；仅本人/被指派人） */
         post: operations["CustomerFollowupController_cancelTask"];
         delete?: never;
         options?: never;
@@ -4097,7 +4131,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** AI 生成跟进话术 */
+        /** AI 生成跟进话术（仅本人/被指派人任务） */
         post: operations["CustomerFollowupController_generateScript"];
         delete?: never;
         options?: never;
@@ -4617,6 +4651,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sprite-assistant/workflow/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行工作流（传入图定义或模板 id） */
+        post: operations["WorkflowController_execute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprite-assistant/workflow/executions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取工作流执行实例状态 */
+        get: operations["WorkflowController_getExecution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprite-assistant/workflow/executions/{id}/retry/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重试工作流中的指定节点 */
+        post: operations["WorkflowController_retryNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprite-assistant/workflow/executions/{id}/fallback/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 对失败节点应用回退策略 */
+        post: operations["WorkflowController_fallbackNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprite-assistant/workflow/decompose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 任务分解为多节点工作流 */
+        post: operations["WorkflowController_decompose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprite-assistant/workflow/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出可用工作流模板 */
+        get: operations["WorkflowController_listTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sprite-assistant/chat": {
         parameters: {
             query?: never;
@@ -4711,10 +4847,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** 更新记忆 */
+        /** 更新记忆（仅本人记忆） */
         put: operations["SpriteAssistantController_updateMemory"];
         post?: never;
-        /** 删除记忆 */
+        /** 删除记忆（仅本人记忆） */
         delete: operations["SpriteAssistantController_deleteMemory"];
         options?: never;
         head?: never;
@@ -4865,9 +5001,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取信任等级配置 */
+        /** 获取信任等级配置（仅本人） */
         get: operations["SpriteAssistantController_getTrustLevels"];
-        /** 更新信任等级配置 */
+        /** 更新信任等级配置（仅影响本人，per-user 隔离） */
         put: operations["SpriteAssistantController_updateTrustLevels"];
         post?: never;
         delete?: never;
@@ -5037,7 +5173,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取某会话的全部消息 */
+        /** 获取某会话的全部消息（仅本人会话） */
         get: operations["SpriteAgentController_getConversation"];
         put?: never;
         post?: never;
@@ -5159,108 +5295,6 @@ export interface paths {
         };
         /** 获取人格反馈统计 */
         get: operations["PersonalityController_getStats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/execute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 执行工作流（传入图定义或模板 id） */
-        post: operations["WorkflowController_execute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/executions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** 获取工作流执行实例状态 */
-        get: operations["WorkflowController_getExecution"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/executions/{id}/retry/{nodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 重试工作流中的指定节点 */
-        post: operations["WorkflowController_retryNode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/executions/{id}/fallback/{nodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 对失败节点应用回退策略 */
-        post: operations["WorkflowController_fallbackNode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/decompose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 任务分解为多节点工作流 */
-        post: operations["WorkflowController_decompose"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sprite-assistant/workflow/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** 列出可用工作流模板 */
-        get: operations["WorkflowController_listTemplates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5756,7 +5790,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 聚合指定平台用户的多平台消息 */
+        /** 聚合指定平台用户的多平台消息（仅 super_admin/admin） */
         get: operations["CustomerServiceController_aggregate"];
         put?: never;
         post?: never;
@@ -6147,7 +6181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 素材详情 */
+        /** 素材详情（仅本人素材） */
         get: operations["SmartAssetController_findOne"];
         put?: never;
         post?: never;
@@ -6219,7 +6253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 触发 AI 识别 */
+        /** 触发 AI 识别（仅本人素材） */
         post: operations["SmartAssetController_recognize"];
         delete?: never;
         options?: never;
@@ -6303,10 +6337,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 查询关系 */
+        /** 查询关系（仅本人素材发起的关系） */
         get: operations["SmartAssetController_listRelations"];
         put?: never;
-        /** 创建关系 */
+        /** 创建关系（两端素材须属于本人） */
         post: operations["SmartAssetController_createRelation"];
         delete?: never;
         options?: never;
@@ -6389,7 +6423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 查询素材标签 */
+        /** 查询素材标签（仅本人素材） */
         get: operations["SmartAssetController_getTags"];
         put?: never;
         post?: never;
@@ -6611,7 +6645,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 竞品账号列表 */
+        /** 竞品账号列表（仅本人添加） */
         get: operations["CompetitorMonitorController_listCompetitors"];
         put?: never;
         /** 添加竞品账号 */
@@ -6632,7 +6666,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** 移除竞品账号（软删除） */
+        /** 移除竞品账号（软删除，仅本人添加） */
         delete: operations["CompetitorMonitorController_removeCompetitor"];
         options?: never;
         head?: never;
@@ -6648,7 +6682,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 触发抓取竞品最新数据 */
+        /** 触发抓取竞品最新数据（仅本人添加） */
         post: operations["CompetitorMonitorController_crawlCompetitor"];
         delete?: never;
         options?: never;
@@ -6663,7 +6697,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取分析报告列表 */
+        /** 获取分析报告列表（仅本人添加的竞品） */
         get: operations["CompetitorMonitorController_listAnalyses"];
         put?: never;
         post?: never;
@@ -6682,7 +6716,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 生成新分析报告 */
+        /** 生成新分析报告（仅本人添加的竞品） */
         post: operations["CompetitorMonitorController_generateAnalysis"];
         delete?: never;
         options?: never;
@@ -7047,6 +7081,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 健康检查（公开端点） */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 服务健康 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7242,6 +7310,8 @@ export interface components {
             hashtags?: string[];
             /** @description 封面文案 */
             coverText?: string;
+            /** @description 关联选题 ID（Task 4.1 主闭环：选题→创作血缘引用） */
+            topicId?: string;
             /** @description 元数据 */
             metadata?: Record<string, never>;
         };
@@ -7979,6 +8049,8 @@ export interface components {
             leadId?: string;
             /** @description 关联跟进任务 ID */
             taskId?: string;
+            /** @description 内容来源归因（作品/内容 ID），缺省从线索 contentId 透传 */
+            contentId?: string;
             /**
              * @description 事件类型
              * @enum {string}
@@ -10345,6 +10417,44 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssetFilesController_libraryFile: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssetFilesController_fixedFile: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14213,6 +14323,116 @@ export interface operations {
             };
         };
     };
+    WorkflowController_execute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowController_getExecution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowController_retryNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowController_fallbackNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowController_decompose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowController_listTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SpriteAssistantController_chat: {
         parameters: {
             query?: never;
@@ -14905,116 +15125,6 @@ export interface operations {
             path: {
                 id: string;
             };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_execute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_getExecution: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_retryNode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                nodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_fallbackNode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                nodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_decompose: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WorkflowController_listTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;

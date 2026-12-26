@@ -138,8 +138,15 @@ const preloadImages = async (urls: string[]): Promise<void> => {
       await Promise.all(urls.slice(i, i + PRELOAD_CONCURRENCY).map(loadImage));
     }
   })();
-  const timeout = new Promise<void>((resolve) => setTimeout(resolve, PRELOAD_TIMEOUT_MS));
-  await Promise.race([loadAll, timeout]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, PRELOAD_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([loadAll, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 interface GridItem extends MasonryItem {

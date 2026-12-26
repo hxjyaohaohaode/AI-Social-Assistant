@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { execSync, spawn } from 'child_process';
+import { execFileSync } from 'child_process';
 import { existsSync, writeFileSync, unlinkSync, mkdirSync } from 'fs';
 import { join, resolve } from 'path';
 import { randomUUID } from 'crypto';
 import { TtsService } from './tts.service';
+
+const ffmpegPath: string = require('ffmpeg-static') || 'ffmpeg';
 
 export interface VideoPostProcessOptions {
   /** 输入视频 URL 或本地路径 */
@@ -184,7 +186,7 @@ export class VideoPostProcessingService {
 
       // 执行 FFmpeg
       this.logger.log(`执行 FFmpeg: ffmpeg ${args.join(' ').substring(0, 200)}...`);
-      execSync(`ffmpeg ${args.map(a => `"${a}"`).join(' ')}`, {
+      execFileSync(ffmpegPath, args, {
         timeout: 300000,
         stdio: 'pipe',
       });
@@ -195,8 +197,8 @@ export class VideoPostProcessingService {
       // 获取视频时长
       let duration = 0;
       try {
-        const probeOutput = execSync(
-          `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${outputPath}"`,
+        const probeOutput = execFileSync(
+          'ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', outputPath],
           { timeout: 10000, stdio: 'pipe' },
         ).toString().trim();
         duration = parseFloat(probeOutput) || 0;
@@ -274,7 +276,7 @@ export class VideoPostProcessingService {
         args.push('-filter_complex', '[0:a]volume=0.5[a0];[1:a]volume=0.3[a1];[a0][a1]amix=inputs=2:duration=first');
       }
 
-      execSync(`ffmpeg ${args.map(a => `"${a}"`).join(' ')}`, {
+      execFileSync(ffmpegPath, args, {
         timeout: 300000,
         stdio: 'pipe',
       });
@@ -287,8 +289,8 @@ export class VideoPostProcessingService {
 
       let duration = 0;
       try {
-        const probeOutput = execSync(
-          `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${outputPath}"`,
+        const probeOutput = execFileSync(
+          'ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', outputPath],
           { timeout: 10000, stdio: 'pipe' },
         ).toString().trim();
         duration = parseFloat(probeOutput) || 0;
@@ -310,7 +312,7 @@ export class VideoPostProcessingService {
   /** 检查 FFmpeg 是否可用 */
   private checkFfmpeg(): boolean {
     try {
-      execSync('ffmpeg -version', { timeout: 5000, stdio: 'pipe' });
+      execFileSync(ffmpegPath, ['-version'], { timeout: 5000, stdio: 'pipe' });
       this.logger.log('FFmpeg 可用');
       return true;
     } catch {

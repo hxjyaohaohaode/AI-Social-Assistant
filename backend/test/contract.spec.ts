@@ -17,6 +17,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { scanContracts } from '../scripts/contract-scan';
 
 /** 后端根目录（test/ 的父目录） */
 const BACKEND_ROOT = path.resolve(__dirname, '..');
@@ -69,6 +70,11 @@ describe('API Contract Guard (P1-03.4)', () => {
   // 契约扫描报告不变量
   // ============================================================
   describe('契约扫描报告 (api-contract-scan.json)', () => {
+    // 从当前源码生成报告，避免依赖上次构建产物或误读过期结果。
+    beforeAll(() => {
+      expect(scanContracts()).toBe(0);
+    });
+
     it('报告文件应存在', () => {
       expect(fs.existsSync(REPORT_PATH)).toBe(true);
     });

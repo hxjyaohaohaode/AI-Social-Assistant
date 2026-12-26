@@ -104,7 +104,7 @@ function collectFrontendCalls(): Call[] {
     // 使 chat-proxy SSE 直连 fetch 在静态枚举中保持可见，避免契约门禁覆盖面静默缩水。
     const constMap: Record<string, string> = {};
     for (const cm of src.matchAll(
-      /const\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*[A-Za-z][A-Za-z0-9_<>\[\].]*)?\s*=\s*(?:process\.env\.[A-Z_][A-Z0-9_]*\s*\|\|\s*)?(['"`])([^'"`]*)\2/g,
+      /const\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*[A-Za-z][A-Za-z0-9_<>[\].]*)?\s*=\s*(?:process\.env\.[A-Z_][A-Z0-9_]*\s*\|\|\s*)?(['"`])([^'"`]*)\2/g,
     )) {
       if (cm[3] === '' || cm[3].startsWith('/')) constMap[cm[1]] = cm[3];
     }

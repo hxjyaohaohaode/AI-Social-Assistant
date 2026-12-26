@@ -1,0 +1,126 @@
+# 独立本地实例。通过 npm run local:up 生成本机密钥并启动。
+name: sw-social-local
+
+x-shared: &shared
+  DATABASE_URL: postgresql://social:${SOCIAL_DB_PASSWORD:?}@db:5432/social
+  REDIS_URL: redis://redis:6379/0
+  COOKIE_AUTO_INTERNAL_TOKEN: ${SOCIAL_BRIDGE_TOKEN:?}
+  COOKIE_AUTO_WEBHOOK_SECRET: ${SOCIAL_BRIDGE_WEBHOOK:?}
+  COOKIE_ENCRYPTION_KEY: ${SOCIAL_COOKIE_KEY:?}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: social
+      POSTGRES_USER: social
+      POSTGRES_PASSWORD: ${SOCIAL_DB_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "social", "-d", "social"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+
+  storage:
+    image: pgsty/minio:RELEASE.2026-03-25T00-00-00Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: social-local
+      MINIO_ROOT_PASSWORD: ${SOCIAL_STORAGE_PASSWORD:?}
+    volumes:
+      - objects:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  backend:
+    build: ./backend
+    image: sw-social-backend:local
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    environment:
+      <<: *shared
+      NODE_ENV: development
+      PORT: 3002
+      JWT_SECRET: ${SOCIAL_JWT:?}
+      JWT_REFRESH_SECRET: ${SOCIAL_JWT_REFRESH:?}
+      ENCRYPTION_KEY: ${SOCIAL_ENCRYPTION_KEY:?}
+      CUSTOMER_SERVICE_WEBHOOK_SECRET: ${SOCIAL_CUSTOMER_WEBHOOK:?}
+      OAUTH_STATE_SECRET: ${SOCIAL_OAUTH_STATE:?}
+      BOOTSTRAP_SUPER_ADMIN_EMAIL: localadmin@social.local
+      BOOTSTRAP_SUPER_ADMIN_PASSWORD: ${SOCIAL_ADMIN_PASSWORD:?}
+      COOKIE_AUTO_BASE_URL: http://cookie-auto:8100
+      MINIO_ENDPOINT: storage
+      MINIO_ACCESS_KEY: social-local
+      MINIO_SECRET_KEY: ${SOCIAL_STORAGE_PASSWORD:?}
+      MINIO_BUCKET_NAME: social-assets
+      MINIO_PROXY_DOWNLOADS: 'true'
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/api/health').then(r=>process.exit(r.ok ? 0 : 1))"]
+      interval: 8s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  cookie-auto:
+    build: ./backend/python-services/cookie-auto
+    image: sw-social-cookie:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      <<: *shared
+      PYTHON_ENV: development
+      MAIN_PROJECT_API_URL: http://backend:3002
+      PORT: 8100
+    volumes:
+      - cookie-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  web:
+    build: ./frontend
+    image: sw-social-frontend:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_UPSTREAM: backend:3002
+    ports:
+      - "127.0.0.1:${SOCIAL_PORT:-8000}:80"
+
+# 避免工作站上其他 Compose 项目耗尽 Docker 默认网段。可在 .env.social.local 指定空闲网段。
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SOCIAL_SUBNET:-10.231.54.0/28}
+
+volumes:
+  database:
+  queue:
+  objects:
+  cookie-data:

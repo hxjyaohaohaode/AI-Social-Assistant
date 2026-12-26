@@ -26,7 +26,7 @@ import { WorkflowExecutionEntity } from '../entities/workflow-execution.entity';
 import { REDIS_DEFAULT_CLIENT } from '../../../common/redis/redis.module';
 import { FallbackMatrixService } from '../../../common/fallback/fallback-matrix.service';
 import { ExecutionStateCache, workflowCacheKey, WORKFLOW_LIVE_INDEX_KEY } from './execution-state.cache';
-import type { LLMRouterService } from '../../ai/services/llm-router.service';
+import { LLMRouterService } from '../../ai/services/llm-router.service';
 
 /**
  * 已加载的执行实例（域对象 + 加载时乐观锁版本号）。
@@ -60,7 +60,7 @@ interface LoadedExecution {
  * 续跑（节点执行器无检查点续跑机制，自动重放有重复副作用风险）。
  *
  * 参考来源：LangGraph 多 Agent 编排理念（TypeScript 简化版）
- * 局限性声明：节点执行为模拟实现，生产环境应接入 LLMRouterService。[未经外部交叉验证]
+ * 由 SPRITE_WORKFLOW_USE_LLM 控制是否调用已注入的 LLMRouterService。
  */
 @Injectable()
 export class WorkflowOrchestratorService {
@@ -472,6 +472,11 @@ private readonly MAX_TOTAL_STEPS = 100;
             const success = await this.executeNodeWithTimeout(node, execution);
 
             if (!success) {
+                execution.nodeStatuses[currentNodeId] = 'failed';
+                const result = execution.results[currentNodeId];
+                result.status = 'failed';
+                result.error ??= '节点执行失败或超时';
+                result.completedAt = new Date().toISOString();
                 execution.status = 'failed';
                 execution.errorMessage = `节点 ${currentNodeId} 执行失败或超时`;
                 execution.completedAt = new Date().toISOString();
@@ -492,9 +497,7 @@ private readonly MAX_TOTAL_STEPS = 100;
     /**
      * 带超时的节点执行包装（DoS 防护 3）。
      *
-     * 实现说明：Promise.race 超时后底层 promise 无法真正取消（JS 限制），
-     * 但 simulateNodeExecution 为内部模拟实现且无外部副作用累积，
-     * 孤儿协程最终会被 GC；后续接入真实 LLM/工具执行器时应改为 AbortController。
+     * 执行期间仅写入工作副本。超时后底层请求可能继续，迟到的结果不得覆盖失败终态。
      */
     private async executeNodeWithTimeout(
         node: AgentNode,
@@ -503,8 +506,14 @@ private readonly MAX_TOTAL_STEPS = 100;
         const timeoutMs = this.NODE_TIMEOUT_MS;
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
-            return await Promise.race([
-                this.executeNodeWithRetry(node, execution),
+            const draft = {
+                ...execution,
+                results: { ...execution.results },
+                nodeStatuses: { ...execution.nodeStatuses },
+                sharedState: { ...execution.sharedState },
+            };
+            const success = await Promise.race([
+                this.executeNodeWithRetry(node, draft),
                 new Promise<boolean>((_, reject) => {
                     timer = setTimeout(
                         () => reject(new Error(`节点 ${node.id} 执行超时(${timeoutMs}ms)`)),
@@ -512,6 +521,10 @@ private readonly MAX_TOTAL_STEPS = 100;
                     );
                 }),
             ]);
+            execution.results[node.id] = draft.results[node.id];
+            execution.nodeStatuses[node.id] = draft.nodeStatuses[node.id];
+            execution.sharedState = draft.sharedState;
+            return success;
         } catch (error) {
             this.logger.warn(`节点 ${node.id} 执行中止: ${(error as Error).message}`);
             return false;

@@ -16,9 +16,10 @@
  * 滑动选择（钉钉风格）：手指在 TabBar 滑动时高亮跟随，松手跳转。
  * 无障碍：完整键盘可达 + aria-current + 触控区域 ≥ 44px。
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Icon from '@/components/Icon';
+import { useFilteredMenuGroups } from '@/layouts/components/sidebar/hooks/useFilteredMenu';
 import type { IconName } from '@/components/Icon';
 import './index.less';
 
@@ -31,7 +32,7 @@ interface MobileTabItem {
 }
 
 /** 5 个核心入口（任务1 spec：首页/创作/发布/客户/我的） */
-const tabs: MobileTabItem[] = [
+const allTabs: MobileTabItem[] = [
   { key: '/dashboard', label: '首页', icon: 'LayoutDashboard' },
   { key: '/content/create', label: '创作', icon: 'Plus', raised: true },
   { key: '/matrix/publish', label: '发布', icon: 'Upload' },
@@ -42,6 +43,11 @@ const tabs: MobileTabItem[] = [
 const MobileTabBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const groups = useFilteredMenuGroups();
+  const tabs = useMemo(() => {
+    const paths = new Set(groups.flatMap((group) => group.items.map((item) => item.path)));
+    return allTabs.filter((tab) => paths.has(tab.key));
+  }, [groups]);
   const [visible, setVisible] = useState(false);
   /** 滑动过程中当前高亮的 tab 索引；-1 表示非滑动态 */
   const [slideIndex, setSlideIndex] = useState(-1);
@@ -59,14 +65,14 @@ const MobileTabBar: React.FC = () => {
   /** 根据 touch 坐标定位到对应 tab 索引 */
   const resolveIndexFromTouch = useCallback((clientX: number): number => {
     const nav = navRef.current;
-    if (!nav) return -1;
+    if (!nav || !tabs.length) return -1;
     const rect = nav.getBoundingClientRect();
     const relativeX = clientX - rect.left;
     if (relativeX < 0 || relativeX > rect.width) return -1;
     const slotWidth = rect.width / tabs.length;
     const idx = Math.floor(relativeX / slotWidth);
     return idx >= 0 && idx < tabs.length ? idx : -1;
-  }, []);
+  }, [tabs.length]);
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
@@ -85,19 +91,13 @@ const MobileTabBar: React.FC = () => {
   );
 
   const handleTouchEnd = useCallback(() => {
-    setSlideIndex((prev) => {
-      if (prev >= 0) {
-        const target = tabs[prev];
-        if (target && target.key !== currentPath) {
-          navigate(target.key);
-        }
-      }
-      return -1;
-    });
-  }, [navigate, currentPath]);
+    const target = tabs[slideIndex];
+    setSlideIndex(-1);
+    if (target && target.key !== currentPath) navigate(target.key);
+  }, [navigate, currentPath, slideIndex, tabs]);
 
   // 登录页或桌面端不渲染（所有 Hooks 必须在此 early return 之前调用完毕）
-  if (!visible || currentPath === '/login') return null;
+  if (!visible || !tabs.length || currentPath === '/login') return null;
 
   // 计算当前激活的 tab（前缀匹配，取最长匹配项）
   const activeTab = tabs
@@ -118,6 +118,7 @@ const MobileTabBar: React.FC = () => {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => setSlideIndex(-1)}
     >
       <div className="mobile-tab-bar__scroll">
         {tabs.map((tab, index) => {

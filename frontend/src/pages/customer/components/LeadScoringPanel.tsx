@@ -14,7 +14,7 @@ import type {
     Lead, LeadListParams, LeadStatus,
 } from '@/types/leads';
 import type { ConversionFunnel } from '@/types/conversion';
-import { parsePageItems, safeArray } from '@/utils/schema-guard';
+import { parsePageItems } from '@/utils/schema-guard';
 
 /**
  * 线索评分子视图（聚焦评分维度 + 转化漏斗）

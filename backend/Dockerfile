@@ -2,7 +2,7 @@
 #
 # 设计意图：
 #   1. 多阶段构建：builder 阶段编译 TypeScript，runner 阶段仅运行编译后产物
-#   2. 使用 node:20-alpine 基础镜像（Node 20 LTS，体积小、安全）
+#   2. 使用 node:22-alpine 基础镜像（Node 22 LTS，体积小、安全）
 #   3. 数据库通过 DATABASE_URL 环境变量连接外部 PostgreSQL（无本地数据卷）
 #
 # 破坏性变更（P0-02）：
@@ -14,7 +14,7 @@
 # 来源：https://docs.docker.com/develop/develop-images/multistage-build/
 
 # ---------- 构建阶段 ----------
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 
 # 仅复制 package*.json 以利用 Docker 缓存层
@@ -26,12 +26,12 @@ COPY . .
 RUN npm run build
 
 # ---------- 运行阶段 ----------
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # 仅安装生产依赖（剔除 devDependencies）
 COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # 从 builder 阶段复制编译产物
 COPY --from=builder /app/dist ./dist

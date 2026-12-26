@@ -297,7 +297,7 @@ export class AuthService {
   }
 
   /**
-   * H-01: refresh token 有效期（毫秒）— refresh cookie maxAge（默认 7d，Path=/auth）的同源派生点。
+   * H-01: refresh token 有效期（毫秒）— refresh cookie maxAge（默认 7d，Path=/api/auth）的同源派生点。
    */
   getRefreshTokenExpirationMs(): number {
     return this.parseExpirationMs(

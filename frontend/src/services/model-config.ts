@@ -1,5 +1,4 @@
 import { get, post, put, del } from './api';
-import type { ApiResponse } from '@/types/api';
 
 /**
  * 模型配置中心 Service

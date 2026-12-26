@@ -13,8 +13,11 @@ module.exports = {
   rootDir: '.',
   roots: ['<rootDir>/src', '<rootDir>/test'],
   testRegex: '.*\\.spec\\.ts$',
+  // MinIO 间接加载 ESM 版 decode-uri-component，Jest 29 的 CommonJS 环境需先转译。
+  transformIgnorePatterns: ['node_modules/(?!decode-uri-component/)'],
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.js$': ['ts-jest', { tsconfig: { allowJs: true, isolatedModules: true } }],
+    '^.+\\.ts$': 'ts-jest',
   },
   collectCoverageFrom: [
     // auth 全模块（strategies/guards/services/controllers + RBAC），排除声明式代码

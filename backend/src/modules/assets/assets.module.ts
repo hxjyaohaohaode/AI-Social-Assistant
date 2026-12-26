@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AssetsController } from './assets.controller';
+import { AssetFilesController } from './asset-files.controller';
 import { AssetsService } from './assets.service';
 import { MinioClientService } from './minio-client.service';
 import { AssetEntity } from '../../database/entities/asset.entity';
@@ -19,7 +20,7 @@ import { ThumbnailService } from './services/thumbnail.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([AssetEntity, AssetCombinationEntity, FixedAssetEntity])],
-  controllers: [AssetsController, FixedAssetsController],
+  controllers: [AssetsController, FixedAssetsController, AssetFilesController],
   providers: [
     AssetsService,
     MinioClientService,

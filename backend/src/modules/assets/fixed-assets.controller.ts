@@ -40,7 +40,7 @@ export class FixedAssetsController {
   @Post('upload')
   @ApiOperation({ summary: '上传固定素材' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 500 * 1024 * 1024 } }))
   async upload(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: AuthenticatedUser,
@@ -109,7 +109,7 @@ export class FixedAssetsController {
   @Post(':id/replace')
   @ApiOperation({ summary: '替换素材（创建新版本）' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 500 * 1024 * 1024 } }))
   async replace(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,

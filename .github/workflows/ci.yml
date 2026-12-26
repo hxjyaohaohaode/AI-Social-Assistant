@@ -95,6 +95,7 @@ jobs:
   docker-builds:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: backend
@@ -114,9 +115,18 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
           push: false
+          load: ${{ matrix.name != 'backend' }}
           tags: shunshi/${{ matrix.name }}:ci
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Validate rendered Nginx configuration
+        if: matrix.name == 'frontend'
+        run: docker run --rm -e BACKEND_UPSTREAM=127.0.0.1:3002 shunshi/frontend:ci nginx -t
+      - name: Test uploaders with the image's unprivileged user
+        if: matrix.name == 'cookie-auto'
+        run: |
+          docker run --rm --network none -e COVERAGE_FILE=/tmp/.coverage \
+            --entrypoint python shunshi/cookie-auto:ci -m pytest -o cache_dir=/tmp/pytest
 
   # Task 6.4.3 / H-07 / E9：根 render.yaml 必需环境变量集合检查。
   # backend/render.yaml 落后副本已删除，根 render.yaml 为唯一权威；本 job 防止 Blueprint
@@ -237,20 +247,18 @@ jobs:
           count_migrations() {
             node -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:process.env.DATABASE_URL});await c.connect();const r=await c.query('SELECT count(*)::int AS n FROM migrations');console.log(r.rows[0].n);await c.end()})()"
           }
-          for round in $(seq 1 10); do
-            remaining=$(count_migrations)
-            if [ "$remaining" -eq 0 ]; then
-              echo "all migrations reverted to zero after $((round-1)) rounds"
-              break
-            fi
-            echo "revert round $round (remaining=$remaining)"
+          remaining=$(count_migrations)
+          while [ "$remaining" -gt 0 ]; do
+            echo "reverting migration (remaining=$remaining)"
             node node_modules/typeorm/cli.js migration:revert -d dist/data-source.js
+            next=$(count_migrations)
+            if [ "$next" -ne "$((remaining - 1))" ]; then
+              echo "::error::expected one rollback, got $remaining -> $next"
+              exit 1
+            fi
+            remaining=$next
           done
-          final=$(count_migrations)
-          if [ "$final" -ne 0 ]; then
-            echo "::error::migrations table not empty after revert loop: $final rows left"
-            exit 1
-          fi
+          echo "all migrations reverted to zero"
       - name: Assert key tables dropped after revert
         env:
           ASSERT_TABLES: ${{ env.EXPECTED_TABLES }}
@@ -347,6 +355,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shunshi_smoke
           REDIS_URL: redis://localhost:6379/0
           JWT_SECRET: ci-smoke-jwt-secret-0123456789abcdef0123456789abcdef
+          JWT_REFRESH_SECRET: ci-smoke-refresh-secret-0123456789abcdef0123456789abcdef
           ENCRYPTION_KEY: ci-smoke-encryption-key-0123456789abcdef0123
           BOOTSTRAP_SUPER_ADMIN_EMAIL: smoke-admin@example.com
           BOOTSTRAP_SUPER_ADMIN_PASSWORD: Smoke#Admin2026!Ci
@@ -357,12 +366,18 @@ jobs:
           CUSTOMER_SERVICE_WEBHOOK_SECRET: ci-smoke-webhook-secret-0123456789abcdef
           OAUTH_STATE_SECRET: ci-smoke-oauth-state-secret-0123456789abcdef
           CORS_ALLOWED_ORIGINS: http://127.0.0.1:4173,http://localhost:4173
+          COOKIE_AUTO_WEBHOOK_SECRET: ci-smoke-cookie-webhook-secret-0123456789abcdef
           COOKIE_AUTO_BASE_URL: http://127.0.0.1:8100
           COOKIE_AUTO_INTERNAL_TOKEN: ci-smoke-cookie-auto-internal-token-0123456789
         run: |
           nohup node dist/main.js > /tmp/backend-smoke.log 2>&1 &
           echo $! > /tmp/backend.pid
           for i in $(seq 1 60); do
+            if ! kill -0 "$(cat /tmp/backend.pid)" 2>/dev/null; then
+              echo "::error::backend exited during startup"
+              tail -n 100 /tmp/backend-smoke.log
+              exit 1
+            fi
             if curl -sf http://127.0.0.1:3002/api/health > /dev/null 2>&1; then
               echo "backend ready (health 200) after ~$((i*2))s"; exit 0
             fi
@@ -413,6 +428,7 @@ jobs:
       CUSTOMER_SERVICE_WEBHOOK_SECRET: ci-openapi-dummy-webhook-secret-01234567
       OAUTH_STATE_SECRET: ci-openapi-dummy-oauth-state-secret-0123456789
       COOKIE_AUTO_INTERNAL_TOKEN: ci-openapi-dummy-cookie-auto-internal-token-0123
+      COOKIE_AUTO_WEBHOOK_SECRET: ci-openapi-cookie-webhook-secret-0123456789
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -445,17 +461,24 @@ jobs:
 
   # Task 6.1（H-08）：前端单元测试（vitest）独立门禁
   frontend-test:
+    needs: openapi-contract
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
         working-directory: frontend
+      - uses: actions/download-artifact@v4
+        with:
+          name: openapi-json
+          path: backend/dist
+      - name: Require the current API export for the cross-check
+        run: test -s backend/dist/openapi.json
       - name: Unit tests (vitest)
         run: npm run test
         working-directory: frontend

@@ -319,7 +319,7 @@ function isFrontendCallMatched(call: FrontendCall, backendRoutes: BackendRoute[]
 // 主流程
 // ============================================================
 
-function main(): number {
+export function scanContracts(): number {
   // 步骤1：扫描后端控制器
   const controllerFiles = findControllerFiles(path.join(BACKEND_SRC_DIR, 'modules'));
   const backendRoutes: BackendRoute[] = [];
@@ -390,6 +390,6 @@ function main(): number {
   return 0;
 }
 
-// 执行主流程并设置退出码
-const exitCode = main();
-process.exit(exitCode);
+if (require.main === module) {
+  process.exitCode = scanContracts();
+}

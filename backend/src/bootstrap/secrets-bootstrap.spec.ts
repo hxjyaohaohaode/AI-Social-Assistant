@@ -91,6 +91,7 @@ describe('secrets.bootstrap', () => {
     let logInfoSpy: jest.SpyInstance;
     let originalCwd: string;
     let originalJwtSecret: string | undefined;
+    let originalRefreshSecret: string | undefined;
     let originalEncryptionKey: string | undefined;
     let originalNodeEnv: string | undefined;
 
@@ -104,6 +105,8 @@ describe('secrets.bootstrap', () => {
       logInfoSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
       originalCwd = process.cwd();
       originalJwtSecret = process.env.JWT_SECRET;
+      originalRefreshSecret = process.env.JWT_REFRESH_SECRET;
+      process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-independent-from-access';
       originalEncryptionKey = process.env.ENCRYPTION_KEY;
       originalNodeEnv = process.env.NODE_ENV;
       // 默认设置合法密钥,确保现有"凭据扫描"测试不受 P1-06 校验影响
@@ -121,6 +124,8 @@ describe('secrets.bootstrap', () => {
       } else {
         process.env.JWT_SECRET = originalJwtSecret;
       }
+      if (originalRefreshSecret === undefined) delete process.env.JWT_REFRESH_SECRET;
+      else process.env.JWT_REFRESH_SECRET = originalRefreshSecret;
       if (originalEncryptionKey === undefined) {
         delete process.env.ENCRYPTION_KEY;
       } else {
@@ -165,6 +170,15 @@ describe('secrets.bootstrap', () => {
     });
 
     // -------- P1-06: Fail-Closed 密钥管理 4 场景 --------
+
+    it.each([undefined, 'short', VALID_JWT_SECRET])(
+      '缺失、过短或与访问令牌共用密钥时拒绝启动 (%#)',
+      async (value) => {
+        if (value === undefined) delete process.env.JWT_REFRESH_SECRET;
+        else process.env.JWT_REFRESH_SECRET = value;
+        await expect(secretsBootstrap()).rejects.toThrow('JWT_REFRESH_SECRET');
+      },
+    );
 
     it('P1-06 场景1: JWT_SECRET 缺失时应拒绝启动', async () => {
       delete process.env.JWT_SECRET;

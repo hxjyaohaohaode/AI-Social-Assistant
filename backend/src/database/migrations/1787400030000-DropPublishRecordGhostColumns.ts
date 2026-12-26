@@ -41,8 +41,10 @@ export class DropPublishRecordGhostColumns1787400030000 implements MigrationInte
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // 幽灵列从未承载业务数据，回滚仅恢复空列结构（FK 需人工重建）
+    // 与 InitialSchema 一致地恢复列和外键，支持继续回滚至空库。
     await queryRunner.query(`ALTER TABLE "publish_records" ADD COLUMN IF NOT EXISTS "contentId" uuid`);
     await queryRunner.query(`ALTER TABLE "publish_records" ADD COLUMN IF NOT EXISTS "accountId" uuid`);
+    await queryRunner.query(`ALTER TABLE "publish_records" ADD CONSTRAINT "FK_0e55c6a5eb2969ba78ddfce307c" FOREIGN KEY ("contentId") REFERENCES "contents"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "publish_records" ADD CONSTRAINT "FK_b92e7a43f47cf3b0be362e7d336" FOREIGN KEY ("accountId") REFERENCES "platform_accounts"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
   }
 }

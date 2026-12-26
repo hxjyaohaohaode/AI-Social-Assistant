@@ -25,9 +25,13 @@ export class FixContentStatsContentType1787400001000 implements MigrationInterfa
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // 回滚仅在列内容均为合法 uuid 文本时可行；FK 无法自动恢复名称，需人工重建
+    // 回滚要求合法 UUID 且引用仍存在，任一校验失败由迁移事务回滚。
     await queryRunner.query(
       `ALTER TABLE "content_stats" ALTER COLUMN "content_id" TYPE uuid USING "content_id"::uuid`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "content_stats" ADD CONSTRAINT "FK_b3aec74cf31ed78461255c8f5a7"
+       FOREIGN KEY ("content_id") REFERENCES "contents"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
   }
 }
